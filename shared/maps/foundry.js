@@ -1,166 +1,117 @@
-// FOUNDRY — a sunset-lit industrial yard: furnace pit, container stacks,
-// catwalks, drainage trenches and roof trusses to swing from.
+// FOUNDRY — a mirrored industrial yard at sunset.
+//   Centre: furnace pit with a smelter tower, cross bridges and pads out.
+//   Quadrants: container rows forming clear lanes, a silo in each corner.
+//   Upper level: perimeter catwalk (y=7), two crossing catwalks (y=13), roof trusses (y=22) to grapple.
 import { MapBuilder } from './builder.js';
 
 export default function buildFoundry() {
   const m = new MapBuilder(4242);
-  const E = 54;
+  const E = 48;
 
-  // ---------- Ground with pit and trenches cut out ----------
-  m.mm(-E, -1, -E, E, 0, -34, 'ground');
-  m.mm(-E, -1, -34, -40, 0, -30, 'ground');
-  m.mm(40, -1, -34, E, 0, -30, 'ground');
-  m.mm(-E, -1, -30, E, 0, -10, 'ground');
-  m.mm(-E, -1, -10, -10, 0, 10, 'ground');
-  m.mm(10, -1, -10, E, 0, 10, 'ground');
-  m.mm(-E, -1, 10, E, 0, 30, 'ground');
-  m.mm(-E, -1, 30, -40, 0, 34, 'ground');
-  m.mm(40, -1, 30, E, 0, 34, 'ground');
-  m.mm(-E, -1, 34, E, 0, E, 'ground');
-
-  // ---------- Perimeter walls ----------
-  m.mm(-E - 2, -1, -E - 2, E + 2, 22, -E, 'wall');
-  m.mm(-E - 2, -1, E, E + 2, 22, E + 2, 'wall');
-  m.mm(-E - 2, -1, -E, -E, 22, E, 'wall');
-  m.mm(E, -1, -E, E + 2, 22, E, 'wall');
+  // ---------- Ground with the pit cut out ----------
+  m.mm(-E, -1, -E, E, 0, -8, 'ground');
+  m.mm(-E, -1, 8, E, 0, E, 'ground');
+  m.mm(-E, -1, -8, -8, 0, 8, 'ground');
+  m.mm(8, -1, -8, E, 0, 8, 'ground');
+  // painted lane lines on the two main axes
   for (const s of [-1, 1]) {
-    m.mm(-E - 2, 22, s * E, E + 2, 120, s * (E + 2), 'invisible');
-    m.mm(s * E, 22, -E, s * (E + 2), 120, E, 'invisible');
-  }
-  m.mm(-E, 60, -E, E, 61, E, 'invisible'); // ceiling
-  for (let a = -48; a <= 48; a += 16) {
-    for (const z of [-E + 0.02, E - 0.02]) m.deco(a, 14, z, 10, 0.4, 0.1, 'glow');
-    for (const x of [-E + 0.02, E - 0.02]) m.deco(x, 14, a, 0.1, 0.4, 10, 'glow');
+    m.deco(s * 28, 0.01, 0, 40, 0.02, 0.25, 'paint');
+    m.deco(0, 0.01, s * 28, 0.25, 0.02, 40, 'paint');
   }
 
   // ---------- Furnace pit ----------
-  m.mm(-10, -11, -10, 10, -10, 10, 'metal');
-  m.mm(-11, -10, -11, 11, -1, -10, 'wall');
-  m.mm(-11, -10, 10, 11, -1, 11, 'wall');
-  m.mm(-11, -10, -10, -10, -1, 10, 'wall');
-  m.mm(10, -10, -10, 11, -1, 10, 'wall');
-  m.box(0, -10, 0, 6, 36, 6, 'tank'); // smelter stack
-  m.box(0, 26, 0, 8, 0.6, 8, 'metal'); // stack cap platform
-  m.mm(-10, -0.5, -1.25, -3, 0, 1.25, 'grate');
-  m.mm(3, -0.5, -1.25, 10, 0, 1.25, 'grate');
-  m.mm(-1.25, -0.5, -10, 1.25, 0, -3, 'grate');
-  m.mm(-1.25, -0.5, 3, 1.25, 0, 10, 'grate');
-  for (const [x, z] of [[-6.5, -6.5], [6.5, -6.5], [-6.5, 6.5], [6.5, 6.5]]) m.pad(x, -10, z, 3, 3, [0, 24, 0]);
-  m.deco(0, -9.95, 0, 19.8, 0.05, 19.8, 'lava');
-  m.light(0, -6, 0, 0xff5a1f, 60, 30);
-  m.light(0, 20, 0, 0xff8a3d, 30, 30);
-
-  // ---------- Trenches ----------
+  m.mm(-8, -9, -8, 8, -8, 8, 'metal');
+  m.mm(-9, -8, -9, 9, -1, -8, 'wall');
+  m.mm(-9, -8, 8, 9, -1, 9, 'wall');
+  m.mm(-9, -8, -8, -8, -1, 8, 'wall');
+  m.mm(8, -8, -8, 9, -1, 8, 'wall');
+  m.deco(0, -7.97, 0, 15.8, 0.04, 15.8, 'lava');
+  m.box(0, -8, 0, 5, 28, 5, 'tank');
+  const cap = m.box(0, 20, 0, 8, 0.5, 8, 'metal');
+  m.edgeGlow(cap, 'glow');
   for (const s of [-1, 1]) {
-    const z0 = s > 0 ? 30 : -34, z1 = z0 + 4;
-    m.mm(-40, -5, z0, 40, -4, z1, 'metal');
-    m.mm(-40, -4, z0 - 1, 40, -1, z0, 'wall');
-    m.mm(-40, -4, z1, 40, -1, z1 + 1, 'wall');
-    m.mm(-41, -4, z0, -40, -1, z1, 'wall');
-    m.mm(40, -4, z0, 41, -1, z1, 'wall');
-    m.stairs(-40, -4, z0 + 2, 4, 0.5, 0.7, 8, [1, 0], 'grate');
-    m.stairs(40, -4, z0 + 2, 4, 0.5, 0.7, 8, [-1, 0], 'grate');
-    m.pad(0, -4, z0 + 2, 3, 3, [0, 15, 0]);
-    m.deco(0, -3.2, z0 + 0.02, 78, 0.1, 0.05, 'glow');
+    m.mm(s * 2.5, -0.4, -1.2, s * 8, 0, 1.2, 'grate');
+    m.mm(-1.2, -0.4, s * 2.5, 1.2, 0, s * 8, 'grate');
+  }
+  m.mirror4((sx, sz) => m.pad(sx * 5.4, -8, sz * 5.4, 2.6, 2.6, [0, 22, 0]));
+  m.light(0, -4, 0, 0xff5a1f, 50, 26);
+
+  // ---------- Perimeter walls ----------
+  for (const s of [-1, 1]) {
+    m.mm(-E - 2, -1, s * E, E + 2, 18, s * (E + 2), 'wall');
+    m.mm(s * E, -1, -E, s * (E + 2), 18, E, 'wall');
+    m.mm(-E - 2, 18, s * E, E + 2, 120, s * (E + 2), 'invisible');
+    m.mm(s * E, 18, -E, s * (E + 2), 120, E, 'invisible');
+    m.deco(0, 12, s * (E - 0.03), 2 * E, 0.3, 0.06, 'glow');
+    m.deco(s * (E - 0.03), 12, 0, 0.06, 0.3, 2 * E, 'glow');
   }
 
-  // ---------- Perimeter catwalks (y=8) ----------
-  m.mm(-52, 7.6, -52, -49, 8, 52, 'grate');
-  m.mm(49, 7.6, -52, 52, 8, 52, 'grate');
-  m.mm(-49, 7.6, -52, 49, 8, -49, 'grate');
-  m.mm(-49, 7.6, 49, 49, 8, 52, 'grate');
-  m.stairs(-47.5, 0, 0, 3, 0.5, 0.6, 16, [0, 1], 'grate');
-  m.stairs(47.5, 0, 0, 3, 0.5, 0.6, 16, [0, -1], 'grate');
-  for (let a = -40; a <= 40; a += 20) {
-    for (const [x, z] of [[-50.5, a], [50.5, a], [a, -50.5], [a, 50.5]]) m.box(x, 0, z, 0.6, 7.6, 0.6, 'metal');
+  // ---------- Perimeter catwalk (y = 7) ----------
+  for (const s of [-1, 1]) {
+    m.edgeGlow(m.mm(s * 45, 6.6, -E, s * E, 7, E, 'grate'), 'glow', 0.06);
+    m.edgeGlow(m.mm(-45, 6.6, s * 45, 45, 7, s * E, 'grate'), 'glow', 0.06);
   }
-
-  // ---------- Upper crossing catwalks (y=14) ----------
-  for (const z of [-20, 20]) {
-    m.mm(-49, 13.6, z - 1.25, 49, 14, z + 1.25, 'grate');
-    for (const x of [-12, 12, -36, 36]) m.box(x, 0, z, 0.8, 13.6, 0.8, 'metal');
+  for (const a of [-36, -24, -12, 12, 24, 36]) {
+    for (const s of [-1, 1]) { m.box(s * 46.5, 0, a, 0.5, 6.6, 0.5, 'metal'); m.box(a, 0, s * 46.5, 0.5, 6.6, 0.5, 'metal'); }
   }
+  m.mirror4((sx, sz) => m.stairs(sx * 43.5, 0, sz * 6, 3, 0.5, 0.7, 14, [0, sz], 'grate'));
+  // wall-side pads straight up onto the catwalk
+  for (const [x, z, vx, vz] of [[42.8, 0, 3, 0], [-42.8, 0, -3, 0], [0, 42.8, 0, 3], [0, -42.8, 0, -3]]) m.pad(x, 0, z, 2.6, 2.6, [vx, 17, vz]);
 
-  // ---------- Roof trusses (grapple) ----------
-  for (const z of [-30, 0, 30]) m.mm(-E, 24, z - 0.6, E, 25.2, z + 0.6, 'beam');
-  for (const x of [-30, 30]) m.mm(x - 0.6, 25.2, -E, x + 0.6, 26.4, E, 'beam');
-  for (const x of [-30, 0, 30]) for (const z of [-30, 0, 30]) m.light(x, 23, z, 0xffd28a, 14, 30);
+  // ---------- Crossing catwalks (y = 13) and roof trusses (y = 22) ----------
+  for (const s of [-1, 1]) {
+    m.edgeGlow(m.mm(-45, 12.6, s * 20 - 1.25, 45, 13, s * 20 + 1.25, 'grate'), 'glow', 0.06);
+    for (const x of [-30, -14, 14, 30]) m.box(x, 0, s * 20, 0.6, 12.6, 0.6, 'metal');
+  }
+  for (const z of [-24, 0, 24]) m.mm(-E, 22, z - 0.6, E, 23.2, z + 0.6, 'beam');
+  for (const x of [-24, 24]) m.mm(x - 0.6, 23.2, -E, x + 0.6, 24.4, E, 'beam');
+  for (const [x, z] of [[-24, -24], [24, 24], [-24, 24], [24, -24]]) m.light(x, 20, z, 0xffd28a, 16, 34);
 
   // ---------- Silos ----------
-  m.box(-42, 0, -42, 9, 18, 9, 'tank');
-  m.box(42, 0, 42, 9, 18, 9, 'tank');
-  for (const [x, z] of [[-42, -42], [42, 42]]) {
-    for (let y = 4; y < 17; y += 4.5) m.box(x + (x > 0 ? -5.1 : 5.1), y, z, 1.2, 0.35, 3, 'metal');
-  }
+  m.mirror4((sx, sz) => {
+    m.box(sx * 38, 0, sz * 38, 7, 16, 7, 'tank');
+    m.deco(sx * 38, 15.6, sz * 38, 7.2, 0.4, 7.2, 'glow');
+    for (let y = 4; y < 15; y += 4) m.box(sx * 33.9, y, sz * 38, 1.2, 0.35, 3, 'metal');
+  });
 
-  // ---------- Hollow climbing shafts ----------
-  const shaft = (cx, cz, doorSide) => {
-    const o = 2.2, t = 0.6, H = 20;
-    const walls = {
-      nx: [cx - o, cx - o + t, cz - o, cz + o],
-      px: [cx + o - t, cx + o, cz - o, cz + o],
-      nz: [cx - o + t, cx + o - t, cz - o, cz - o + t],
-      pz: [cx - o + t, cx + o - t, cz + o - t, cz + o],
-    };
-    for (const [k, [x0, x1, z0, z1]] of Object.entries(walls)) {
-      if (k === doorSide) {
-        if (k === 'nx' || k === 'px') {
-          m.mm(x0, 0, z0, x1, H, cz - 0.8, 'wall');
-          m.mm(x0, 0, cz + 0.8, x1, H, z1, 'wall');
-          m.mm(x0, 2.4, cz - 0.8, x1, H, cz + 0.8, 'wall');
-        } else {
-          m.mm(x0, 0, z0, cx - 0.8, H, z1, 'wall');
-          m.mm(cx + 0.8, 0, z0, x1, H, z1, 'wall');
-          m.mm(cx - 0.8, 2.4, z0, cx + 0.8, H, z1, 'wall');
-        }
-      } else m.mm(x0, 0, z0, x1, H, z1, 'wall');
-    }
-    m.deco(cx, 0.05, cz, 2.8, 0.05, 2.8, 'pad');
-    m.light(cx, 18, cz, 0x6cf2ff, 12, 14);
-  };
-  shaft(42, -42, 'nx');
-  shaft(-42, 42, 'px');
-
-  // ---------- Containers ----------
-  const C = (x, y, z, rotZ, mat = 'crate') => (rotZ ? m.box(x, y, z, 2.5, 2.6, 6.1, mat) : m.box(x, y, z, 6.1, 2.6, 2.5, mat));
-  C(-30, 0, -20, 0); C(-30, 2.6, -20, 0, 'crateB');
-  C(-22, 0, -14, 0, 'crateC');
-  C(-38, 0, -12, 1);
-  C(30, 0, 20, 0, 'crateB'); C(30, 2.6, 20, 0);
-  C(22, 0, 14, 0, 'crateC');
-  C(38, 0, 12, 1, 'crateB');
-  C(-25, 0, 18, 1, 'crateC'); C(-21.5, 0, 22, 1);
-  C(25, 0, -18, 0); C(25, 2.6, -18, 0, 'crateC'); C(25, 5.2, -18, 0, 'crateB');
-  C(-44, 0, -8, 1, 'crateB'); C(44, 0, 8, 1);
-  C(0, 0, 46, 0, 'crateC'); C(0, 0, -46, 0);
-  C(-14, 0, 40, 1); C(14, 0, -40, 1, 'crateC');
-  C(-36, 0, 22, 0, 'crateB'); C(36, 0, -24, 0, 'crateC');
-  // low cover blocks for vaulting
-  for (const [x, z] of [[-18, 0], [18, 0], [0, -18], [0, 18]]) m.box(x, 0, z, 1.2, 1.1, 4, 'wall');
+  // ---------- Containers (mirrored rows) ----------
+  const C = (x, y, z, alongZ, mat) => (alongZ ? m.box(x, y, z, 2.5, 2.6, 6.1, mat) : m.box(x, y, z, 6.1, 2.6, 2.5, mat));
+  m.mirror4((sx, sz) => {
+    const mat = sx * sz > 0 ? 'crate' : 'crateB';
+    // row along x at z = 16: a two-high stack and a single, with a lane between
+    C(sx * 17, 0, sz * 16, false, mat); C(sx * 17, 2.6, sz * 16, false, 'crateC');
+    C(sx * 29, 0, sz * 16, false, mat);
+    // row along z at x = 16 / 24 / 31
+    C(sx * 16, 0, sz * 28, true, mat);
+    C(sx * 24, 0, sz * 30, true, 'crateC'); C(sx * 24, 2.6, sz * 30, true, mat);
+    C(sx * 31, 0, sz * 26, true, mat);
+  });
+  // low cover on the main lanes
+  for (const [x, z] of [[24, 1.5], [24, -1.5], [-24, 1.5], [-24, -1.5], [1.5, 24], [-1.5, 24], [1.5, -24], [-1.5, -24]]) m.box(x, 0, z, 1.2, 1.2, 1.2, 'crateC');
 
   // ---------- Spawns ----------
-  const sp = [
-    [-16, 0, -5, Math.PI / 2], [16, 0, 5, -Math.PI / 2], [-5, 0, -16, 0], [5, 0, 16, Math.PI],
-    [-46, 0, -24, -Math.PI / 2], [46, 0, 24, Math.PI / 2], [-24, 0, 46, Math.PI], [24, 0, -46, 0],
-    [-50.5, 8, -30, 0], [50.5, 8, 30, Math.PI], [-30, 8, 50.5, Math.PI], [30, 8, -50.5, 0],
-    [-46, 0, 32, -Math.PI / 2], [46, 0, -32, Math.PI / 2],
-  ];
-  for (const s of sp) m.spawn(...s);
+  const face = (x, z) => Math.atan2(x, z);
+  m.mirror4((sx, sz) => {
+    m.spawn(sx * 24, 0, sz * 8, face(sx * 24, sz * 8));
+    m.spawn(sx * 8, 0, sz * 24, face(sx * 8, sz * 24));
+    m.spawn(sx * 46.5, 7, sz * 30, face(sx * 46.5, sz * 30));
+    m.spawn(sx * 30, 7, sz * 46.5, face(sx * 30, sz * 46.5));
+  });
 
   return m.build({
     id: 'foundry',
     name: 'Foundry',
-    desc: 'Industrial yard at dusk: furnace pit, container lanes, catwalks and trusses.',
+    desc: 'Mirrored industrial yard: furnace pit, container lanes, catwalks and trusses.',
     killY: -30,
     theme: {
-      skyTop: 0x1b2a4a, skyBottom: 0xff8a4c, horizon: 0xffb36b, fog: 0x6b4a46, fogNear: 40, fogFar: 190,
-      ambient: 0xb89c8a, ambientIntensity: 1.2, sun: 0xffc48a, sunIntensity: 2.2, sunDir: [0.6, 0.55, -0.4], bloom: 0.45,
-      stars: false, rain: false, dust: true,
+      skyTop: 0x22355e, skyBottom: 0xff9a5c, horizon: 0xffc58a, fog: 0x8a6a5c, fogNear: 50, fogFar: 200,
+      ambient: 0xc8b2a0, ambientIntensity: 1.25, sun: 0xffcf9a, sunIntensity: 2.0, sunDir: [0.6, 0.55, -0.4], bloom: 0.35,
+      stars: false, rain: false, dust: false,
       mats: {
-        ground: [0x4a4440, 0.95, 0.05], wall: [0x5a5450, 0.85, 0.1], metal: [0x6c6f75, 0.4, 0.85], grate: [0x3c4046, 0.5, 0.8],
-        tank: [0x8a8f96, 0.35, 0.9], beam: [0xd9822b, 0.5, 0.7], crate: [0xb8452c, 0.7, 0.3], crateB: [0x2c6db8, 0.7, 0.3],
-        crateC: [0xd0a23a, 0.7, 0.3], glow: [0xffd28a, 0, 0, 0xffb347, 2.5], lava: [0xff5a1f, 0, 0, 0xff4a10, 3],
-        pad: [0x00ffa3, 0, 0, 0x00ffa3, 3],
+        ground: [0x5b5650, 0.95, 0.05], wall: [0x8d857b, 0.85, 0.05], metal: [0x6f747c, 0.4, 0.8], grate: [0x454a52, 0.5, 0.8],
+        tank: [0xa3a9b0, 0.35, 0.85], beam: [0xd9822b, 0.5, 0.6], crate: [0xb4452f, 0.7, 0.3], crateB: [0x2f6bb0, 0.7, 0.3],
+        crateC: [0xd4a63e, 0.7, 0.3], glow: [0xffd28a, 0, 0, 0xffb347, 1.8], lava: [0xff5a1f, 0, 0, 0xff4a10, 2.5],
+        paint: [0xf2e6c8, 0, 0, 0xf2e6c8, 0.35], pad: [0x00ffa3, 0, 0, 0x00ffa3, 2.5],
       },
     },
   });

@@ -25,19 +25,17 @@ function noise(ctx, size, r, amount, alpha = 0.08) {
 
 const painters = {
   concrete(ctx, s, r) {
-    ctx.fillStyle = '#c8c8c8'; ctx.fillRect(0, 0, s, s);
-    noise(ctx, s, r, 5000, 0.07);
-    for (let i = 0; i < 18; i++) { ctx.fillStyle = `rgba(0,0,0,${0.03 + r() * 0.05})`; ctx.beginPath(); ctx.arc(r() * s, r() * s, 10 + r() * 40, 0, 7); ctx.fill(); }
-    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2;
+    ctx.fillStyle = '#c4c4c4'; ctx.fillRect(0, 0, s, s);
+    noise(ctx, s, r, 2500, 0.035);
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, s - 2, s - 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, s / 2); ctx.lineTo(s, s / 2); ctx.stroke();
   },
   asphalt(ctx, s, r) {
-    ctx.fillStyle = '#b4b4b4'; ctx.fillRect(0, 0, s, s);
-    noise(ctx, s, r, 9000, 0.1);
-    ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.5;
-    for (let i = 0; i < 4; i++) { ctx.beginPath(); let x = r() * s, y = r() * s; ctx.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (r() - 0.5) * 40; y += (r() - 0.5) * 40; ctx.lineTo(x, y); } ctx.stroke(); }
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 3; ctx.strokeRect(0, 0, s, s);
+    ctx.fillStyle = '#b8b8b8'; ctx.fillRect(0, 0, s, s);
+    noise(ctx, s, r, 6000, 0.05);
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2; ctx.strokeRect(0, 0, s, s);
   },
   panel(ctx, s, r) {
     ctx.fillStyle = '#bdbdbd'; ctx.fillRect(0, 0, s, s);
@@ -92,9 +90,9 @@ const painters = {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, s, s);
     const cols = 8, rows = 16;
     for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) {
-      if (r() < 0.62) continue;
+      if (r() < 0.55) continue;
       const v = r();
-      ctx.fillStyle = v < 0.82 ? `rgba(255,${170 + Math.floor(r() * 60)},${90 + Math.floor(r() * 60)},${0.25 + r() * 0.5})` : v < 0.92 ? 'rgba(80,220,255,0.6)' : 'rgba(255,80,220,0.6)';
+      ctx.fillStyle = v < 0.88 ? `rgba(255,${190 + Math.floor(r() * 40)},${130 + Math.floor(r() * 40)},${0.35 + r() * 0.35})` : 'rgba(120,220,255,0.55)';
       ctx.fillRect(x * (s / cols) + 5, y * (s / rows) + 4, s / cols - 10, s / rows - 8);
     }
   },

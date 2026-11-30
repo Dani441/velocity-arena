@@ -94,6 +94,23 @@ export class MapBuilder {
     return top;
   }
 
+  /** Call fn(sx, sz) for each quadrant: mirrored symmetry keeps layouts readable and fair. */
+  mirror4(fn) { for (const sx of [-1, 1]) for (const sz of [-1, 1]) fn(sx, sz); }
+
+  /** Mirrored box helper: x/z are positive-quadrant centres. */
+  box4(x, y, z, w, h, d, mat, opts) { this.mirror4((sx, sz) => this.box(sx * x, y, sz * z, w, h, d, mat, opts)); }
+
+  /** Thin glowing line along the top edges of a box (visual only). */
+  edgeGlow(b, mat, t = 0.08) {
+    const [x0, y0, z0] = b.min, [x1, y1, z1] = b.max;
+    const y = y1 - 0.02;
+    this.deco((x0 + x1) / 2, y, z0 - t / 2, x1 - x0 + t, t, t, mat);
+    this.deco((x0 + x1) / 2, y, z1 + t / 2, x1 - x0 + t, t, t, mat);
+    this.deco(x0 - t / 2, y, (z0 + z1) / 2, t, t, z1 - z0, mat);
+    this.deco(x1 + t / 2, y, (z0 + z1) / 2, t, t, z1 - z0, mat);
+    void y0;
+  }
+
   build(meta) {
     return { ...meta, boxes: this.boxes, decor: this.decor, jumpPads: this.jumpPads, spawns: this.spawns, lights: this.lights };
   }

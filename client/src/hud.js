@@ -98,7 +98,7 @@ export class Hud {
       const slotsKey = f.slots.join(',') + w.cur;
       if (this.cache.slots !== slotsKey) {
         this.cache.slots = slotsKey;
-        e.slots.innerHTML = f.slots.map((id, i) => `<div class="${i === w.cur ? 'on' : ''}">${i + 1} ${esc(WEAPONS[id]?.cls || '')}</div>`).join('');
+        e.slots.innerHTML = f.slots.map((id, i) => `<div class="${i === w.cur ? 'on' : ''}"><b>${i + 1}</b>${esc(WEAPONS[id]?.name || '')}</div>`).join('');
       }
     }
     // abilities & grapple
@@ -127,7 +127,7 @@ export class Hud {
     this.vig = Math.max(0, this.vig - f.dt * 1.5);
     const low = f.hp < 35 && f.alive ? 0.35 + Math.sin(performance.now() / 200) * 0.1 : 0;
     e.vig.style.boxShadow = `inset 0 0 ${120 + 80 * Math.max(this.vig, low)}px rgba(255,30,50,${Math.min(0.85, Math.max(this.vig, low))})`;
-    this.set('net', e.net, settings.showFps ? `${f.fps} FPS · ${f.ping} MS · ${f.roomName}` : f.roomName);
+    this.set('net', e.net, settings.showFps ? `${f.fps} FPS · ${f.ping} MS` : '');
   }
 
   abState(i, cd, max, active) {
@@ -213,14 +213,14 @@ export class Hud {
     if (text) this.el.center.firstChild.innerHTML = text;
   }
 
+  /** Compact top-centre status pill: your rank, K/D and streak. */
   miniBoard(rows, myId) {
-    const top = rows.slice(0, 3);
-    const mine = rows.findIndex((r) => r.id === myId);
-    let html = '<div class="hdr"><span>LEADERS</span><span>K / D</span></div>';
-    const line = (r, i) => `<div class="${r.id === myId ? 'me' : ''}"><span>${i + 1}. ${esc(r.name)}</span><span>${r.kills} / ${r.deaths}</span></div>`;
-    html += top.map(line).join('');
-    if (mine >= 3) html += line(rows[mine], mine);
-    this.el.mini.innerHTML = html;
+    const i = rows.findIndex((r) => r.id === myId);
+    if (i < 0) { this.el.mini.innerHTML = ''; return; }
+    const me = rows[i];
+    const leader = rows[0];
+    const lead = i === 0 ? (rows[1] ? `+${me.score - rows[1].score}` : 'LEADING') : `${esc(leader.name)} ${leader.kills}`;
+    this.el.mini.innerHTML = `<span class="rank">#${i + 1}<small>/${rows.length}</small></span><span><b>${me.kills}</b> K <b>${me.deaths}</b> D</span>${me.streak >= 2 ? `<span class="streak">${me.streak} STREAK</span>` : ''}<span class="lead">${i === 0 ? '' : 'TOP '}${lead}</span>`;
   }
 
   board(show, rows, myId, title) {

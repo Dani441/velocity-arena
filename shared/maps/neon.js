@@ -1,153 +1,157 @@
-// NEON DISTRICT — dense cyberpunk city blocks, alleys built for wall-running,
-// a metro tunnel underneath and holo-billboards to grapple between.
+// NEON PLAZA — a symmetrical night-city square.
+//   Centre: sunken plaza, jump pads onto the rooftops and a floating halo ring.
+//   Ring 1: inner street with low cover.   Ring 2: four rooftop blocks (y=10) and
+//   four corner towers (y=26) linked by balconies, with 6 m wall-run alleys between.
+//   Ring 3: outer street. Below: a straight metro tunnel with pads back up.
 import { MapBuilder } from './builder.js';
 
 export default function buildNeon() {
   const m = new MapBuilder(1337);
-  const E = 66;
+  const E = 56;
 
-  // ---------- Ground with openings down into the metro ----------
-  m.mm(-E, -1, -E, E, 0, -4, 'ground');
-  m.mm(-E, -1, 4, E, 0, E, 'ground');
-  const segs = [[-E, -59], [-55, -24], [-16, -5], [5, 16], [24, 55], [59, E]];
-  for (const [a, b] of segs) m.mm(a, -1, -4, b, 0, 4, 'ground');
+  // ---------- Ground (3 m slab) with the plaza and tunnel openings cut out ----------
+  m.mm(-E, -3, -E, E, 0, -12, 'ground');
+  m.mm(-E, -3, 12, E, 0, E, 'ground');
+  for (const s of [-1, 1]) {
+    const a = (v) => s * v;
+    m.mm(a(12), -3, -12, a(E), 0, -3, 'ground');
+    m.mm(a(12), -3, 3, a(E), 0, 12, 'ground');
+    m.mm(a(12), -3, -3, a(14), 0, 3, 'ground');
+    m.mm(a(18), -3, -3, a(46), 0, 3, 'ground');
+    m.mm(a(50), -3, -3, a(E), 0, 3, 'ground');
+    // guard rails along the tunnel openings
+    for (const [x0, x1] of [[14, 18], [46, 50]]) {
+      m.mm(a(x0), 0, -3.3, a(x1), 0.9, -3, 'trim');
+      m.mm(a(x0), 0, 3, a(x1), 0.9, 3.3, 'trim');
+    }
+  }
 
   // ---------- Metro tunnel ----------
-  m.mm(-60, -8, -5, 60, -7, 5, 'metal');
-  m.mm(-60, -7, -5, 60, -1, -4, 'panel');
-  m.mm(-60, -7, 4, 60, -1, 5, 'panel');
-  m.mm(-60, -7, -4, -59, -1, 4, 'dark');
-  m.mm(59, -7, -4, 60, -1, 4, 'dark');
-  for (const x of [0, -20, 20]) m.pad(x, -7, 0, 3.5, 3.5, [0, 23, 0]);
-  m.pad(-57, -7, 0, 3, 3.5, [0, 22, 0]);
-  m.pad(57, -7, 0, 3, 3.5, [0, 22, 0]);
-  // a parked train car and pillars for cover
-  m.box(-38, -7, -2.2, 14, 3.2, 3.2, 'panel');
-  m.box(38, -7, 2.2, 14, 3.2, 3.2, 'panel');
-  for (const x of [-48, -30, -10, 10, 30, 48]) m.box(x, -7, (x / 10) % 2 === 0 ? 3 : -3, 1, 6, 1, 'trim');
-  for (const z of [-3.95, 3.95]) {
-    m.deco(0, -2.2, z, 118, 0.12, 0.08, 'neonA');
-    m.deco(0, -6.3, z, 118, 0.08, 0.08, 'neonB');
+  m.mm(-52, -10, -3, 52, -9, 3, 'metal');
+  m.mm(-52, -9, -4, 52, -3, -3, 'panel');
+  m.mm(-52, -9, 3, 52, -3, 4, 'panel');
+  m.mm(-52, -9, -3, -51, -3, 3, 'panel');
+  m.mm(51, -9, -3, 52, -3, 3, 'panel');
+  for (const x of [-48, -16, 16, 48]) m.pad(x, -9, 0, 3, 3, [0, 21, 0]);
+  for (const z of [-2.95, 2.95]) m.deco(0, -4.2, z, 102, 0.1, 0.06, z < 0 ? 'neonA' : 'neonB');
+  for (let x = -44; x <= 44; x += 8) m.deco(x, -3.06, 0, 3, 0.06, 1, 'shop');
+  for (const x of [-32, 0, 32]) m.box(x, -9, 0, 1.2, 1.1, 3.6, 'trim'); // cover blocks in the tunnel
+  m.light(-30, -5, 0, 0x22e0ff, 18, 26);
+  m.light(30, -5, 0, 0xff2bd6, 18, 26);
+
+  // ---------- Sunken plaza ----------
+  m.mm(-12, -3, -12, 12, -2, 12, 'plaza');
+  m.pad(0, -2, 0, 3, 3, [0, 27, 0]); // up to the halo
+  m.pad(0, -2, -9, 2.6, 2.6, [0, 24, -13]); // onto the rooftop blocks
+  m.pad(0, -2, 9, 2.6, 2.6, [0, 24, 13]);
+  m.pad(-9, -2, 0, 2.6, 2.6, [-13, 24, 0]);
+  m.pad(9, -2, 0, 2.6, 2.6, [13, 24, 0]);
+  // pinwheel stairs out of the plaza
+  m.stairs(-7, -2, -8, 4, 0.5, 0.9, 4, [0, -1], 'trim');
+  m.stairs(7, -2, 8, 4, 0.5, 0.9, 4, [0, 1], 'trim');
+  m.stairs(8, -2, -7, 4, 0.5, 0.9, 4, [1, 0], 'trim');
+  m.stairs(-8, -2, 7, 4, 0.5, 0.9, 4, [-1, 0], 'trim');
+  m.box4(5.5, -2, 5.5, 2.6, 1.1, 2.6, 'planter');
+  // halo ring above the plaza (dash or grapple onto it from the centre pad)
+  for (const [x, z, w, d] of [[0, -5.5, 13, 3], [0, 5.5, 13, 3], [-5.5, 0, 3, 8], [5.5, 0, 3, 8]]) {
+    const b = m.box(x, 12.6, z, w, 0.4, d, 'halo');
+    m.edgeGlow(b, 'neonA');
   }
-  for (let x = -54; x <= 54; x += 6) m.deco(x, -1.08, 0, 2.5, 0.08, 1.2, 'window');
-  m.light(0, -3, 0, 0x22e0ff, 25, 30);
-  m.light(-40, -3, 0, 0xff2bd6, 20, 25);
-  m.light(40, -3, 0, 0xff2bd6, 20, 25);
+  m.light(0, 10, 0, 0x22e0ff, 40, 45);
 
-  // ---------- Central plaza ----------
-  m.mm(-5, 0, -4.4, 5, 1.0, -4.1, 'trim');
-  m.mm(-5, 0, 4.1, 5, 1.0, 4.4, 'trim');
-  for (const [x, z] of [[10, 10], [-10, 10], [10, -10], [-10, -10]]) {
-    m.pad(x, 0, z, 3, 3, [Math.sign(x) * 7, 21, Math.sign(z) * 7]);
-  }
-  // planters (vault over these)
-  for (const [x, z] of [[0, 10], [0, -10], [10, 0], [-10, 0]]) m.box(x, 0, z, 4, 1.1, 1.6, 'trim');
-  // kiosks with roofs
-  for (const [x, z] of [[-6, 11.5], [6, -11.5]]) {
-    m.box(x, 0, z, 3, 2.6, 2.4, 'panel');
-    m.box(x, 2.6, z, 4.2, 0.3, 3.4, 'metal');
-  }
-  m.box(12.5, 0, 4.5, 1.6, 2.2, 3, 'panel');
-  m.box(-12.5, 0, -4.5, 1.6, 2.2, 3, 'panel');
-  // floating holo ring above the plaza (grapple anchor)
-  m.box(0, 25, 0, 7, 0.6, 7, 'anchor');
-  m.light(0, 22, 0, 0xff2bd6, 40, 50);
-  m.light(0, 4, 0, 0x22e0ff, 25, 30);
+  // ---------- Inner street cover ----------
+  m.box4(16, 0, 9, 1, 1.1, 3.4, 'trim');
+  m.box4(9, 0, 16, 3.4, 1.1, 1, 'trim');
+  m.mirror4((sx, sz) => { m.deco(sx * 12.15, 0, sz * 12.15, 0.3, 0.3, 0.3, 'neonA'); });
 
-  // ---------- City blocks ----------
-  const quad = (cx, cz, hs) => {
-    let i = 0;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.building(cx + sx * 8.75, cz + sz * 8.75, 12.5, 12.5, hs[i++]);
-  };
-  const tower = (cx, cz, h) => {
-    m.building(cx, cz, 10, 10, h, { glow: 'neonB' });
-    let i = 0;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.building(cx + sx * 11.5, cz + sz * 11.5, 7, 7, [7, 9, 8, 10][i++], { clutter: false });
-    // ledges up the tower for climbing
-    for (let y = 9; y < h - 3; y += 7) m.box(cx, y, cz - 5.6, 6, 0.4, 1.2, 'metal');
-  };
-  const twin = (cx, cz, alongX, h1, h2) => {
-    if (alongX) {
-      m.building(cx, cz - 9.5, 30, 11, h1);
-      m.building(cx, cz + 9.5, 30, 11, h2);
-      m.box(cx, h1 - 0.5, cz, 3, 0.5, 8, 'metal'); // skybridge
-      m.box(cx - 10, h1 - 0.5, cz, 3, 0.5, 8, 'metal');
-    } else {
-      m.building(cx - 9.5, cz, 11, 30, h1);
-      m.building(cx + 9.5, cz, 11, 30, h2);
-      m.box(cx, h1 - 0.5, cz, 8, 0.5, 3, 'metal');
-      m.box(cx, h1 - 0.5, cz + 10, 8, 0.5, 3, 'metal');
-    }
-  };
-  const stepped = (cx, cz, flip) => {
-    const hs = flip ? [21, 14, 7] : [7, 14, 21];
-    for (let i = 0; i < 3; i++) m.building(cx + (i - 1) * 10.5, cz + (flip ? -4 : 4), 9, 22, hs[i]);
-    // cover in the forecourt
-    m.box(cx - 6, 0, cz + (flip ? 10.5 : -10.5), 5, 1.2, 1.2, 'trim');
-    m.box(cx + 6, 0, cz + (flip ? 10.5 : -10.5), 5, 1.2, 1.2, 'trim');
-  };
-
-  quad(-40, -40, [14, 24, 19, 30]);
-  twin(0, -40, true, 16, 22);
-  tower(40, -40, 40);
-  stepped(-40, 0, false);
-  stepped(40, 0, true);
-  tower(-40, 40, 36);
-  twin(0, 40, true, 18, 12);
-  quad(40, 40, [26, 12, 20, 16]);
-
-  // ---------- Boundary skyline ----------
-  for (let a = -E; a < E; a += 12) {
-    for (const [x, z, w, d] of [[a + 6, -E + 3, 12, 6], [a + 6, E - 3, 12, 6], [-E + 3, a + 6, 6, 12], [E - 3, a + 6, 6, 12]]) {
-      m.building(x, z, w, d, m.r(42, 70), { clutter: false, parapet: false, mat: 'dark' });
-    }
-  }
-  for (const s of [-1, 1]) {
-    m.mm(-E - 2, -20, s * E, E + 2, 140, s * (E + 2), 'invisible');
-    m.mm(s * E, -20, -E - 2, s * (E + 2), 140, E + 2, 'invisible');
-  }
-
-  // ---------- Street furniture ----------
-  const cars = [[20, 34, 0], [-20, -30, 0], [34, 20, 1], [-32, -20, 1], [20, -46, 0], [-46, 20, 1], [50, -20, 1], [-20, 50, 0], [57, 36, 0], [-57, -36, 0]];
-  for (const [x, z, rot] of cars) m.box(x + 3, 0, z, rot ? 4.4 : 2, 1.5, rot ? 2 : 4.4, 'car');
-  for (const [x, z] of [[17, 20], [-17, -20], [23, -20], [-23, 20], [20, 17], [-20, -17]]) m.box(x, 0, z, 0.6, 1.1, 2.6, 'trim');
-
-  // ---------- Holo billboards (grapple anchors) ----------
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    m.box(sx * 20, 30, sz * 20, 7, 3.5, 0.6, 'anchor');
-    m.light(sx * 20, 28, sz * 20, sx * sz > 0 ? 0x22e0ff : 0xff2bd6, 30, 40);
-  }
-  for (const [x, z] of [[0, -20], [0, 20], [-20, 0], [20, 0]]) m.box(x, 22, z, 3, 3, 3, 'anchor');
-  for (const [x, z] of [[0, -57], [0, 57], [-57, 0], [57, 0]]) m.box(x, 18, z, 2.5, 2.5, 2.5, 'anchor');
-  // floating platforms between the blocks
-  m.box(-20, 12, -40, 6, 0.6, 6, 'metal');
-  m.box(20, 12, 40, 6, 0.6, 6, 'metal');
-  m.box(40, 16, -20, 6, 0.6, 6, 'metal');
-  m.box(-40, 16, 20, 6, 0.6, 6, 'metal');
-
-  // ---------- Spawns ----------
-  const sp = [
-    [20, 0, 32, 0], [-20, 0, -32, Math.PI], [32, 0, 20, -Math.PI / 2], [-32, 0, -20, Math.PI / 2],
-    [20, 0, -34, Math.PI], [-20, 0, 34, 0], [34, 0, -20, -Math.PI / 2], [-34, 0, 20, Math.PI / 2],
-    [8, 0, 6, 0], [-8, 0, -6, Math.PI], [-30, -7, 0, -Math.PI / 2], [30, -7, 0, Math.PI / 2],
-    [57, 0, -10, 0], [-57, 0, 10, Math.PI], [10, 0, 57, Math.PI / 2], [-10, 0, -57, -Math.PI / 2],
+  // ---------- Rooftop blocks (y = 10) ----------
+  const blocks = [
+    m.box(32, 0, 0, 16, 10, 40, 'concrete'), m.box(-32, 0, 0, 16, 10, 40, 'concrete'),
+    m.box(0, 0, 32, 40, 10, 16, 'concrete'), m.box(0, 0, -32, 40, 10, 16, 'concrete'),
   ];
-  for (const s of sp) m.spawn(...s);
+  blocks.forEach((b, i) => m.edgeGlow(b, i < 2 ? 'neonA' : 'neonB'));
+  // shopfronts on the plaza-facing side of each block
+  for (let a = -15; a <= 15; a += 6) {
+    for (const s of [-1, 1]) {
+      m.deco(s * 23.97, 0.5, a, 0.06, 2.1, 3.6, 'shop');
+      m.deco(a, 0.5, s * 23.97, 3.6, 2.1, 0.06, 'shop');
+    }
+  }
+  for (const s of [-1, 1]) { // sign band above the shops
+    m.deco(s * 23.96, 3.2, 0, 0.06, 0.14, 34, s > 0 ? 'neonA' : 'neonB');
+    m.deco(0, 3.2, s * 23.96, 34, 0.14, 0.06, s > 0 ? 'neonB' : 'neonA');
+  }
+  // rooftop cover: a stair hut and two vents per roof
+  for (const [x, z, rot] of [[32, 0, 0], [-32, 0, 0], [0, 32, 1], [0, -32, 1]]) {
+    m.box(x, 10, z, rot ? 5 : 4, 2.6, rot ? 4 : 5, 'panel');
+    for (const o of [-12, 12]) m.box(rot ? x + o : x, 10, rot ? z : z + o, 2, 1.2, 2, 'metal');
+  }
+
+  // ---------- Corner towers (y = 26) with balconies at y = 10 ----------
+  m.mirror4((sx, sz) => {
+    const t = m.box(sx * 35, 0, sz * 35, 18, 26, 18, 'tower');
+    m.edgeGlow(t, sx * sz > 0 ? 'neonB' : 'neonA');
+    // balconies facing the alleys, joined at the corner
+    m.box(sx * 34, 9.6, sz * 25, 16, 0.4, 2, 'trim');
+    m.box(sx * 25, 9.6, sz * 34, 2, 0.4, 16, 'trim');
+    m.box(sx * 25, 9.6, sz * 25, 2, 0.4, 2, 'trim');
+    // alley-junction pad up to the balcony corner
+    m.pad(sx * 22.6, 0, sz * 22.6, 2.4, 2.4, [sx * 1.6, 21, sz * 1.6]);
+    // antenna mast on the roof: a grapple point
+    m.box(sx * 35, 26, sz * 35, 0.5, 9, 0.5, 'metal');
+    m.deco(sx * 35, 34.8, sz * 35, 0.7, 0.4, 0.7, sx * sz > 0 ? 'neonB' : 'neonA');
+    // vertical light strips on the outer corners
+    m.deco(sx * 44.05, 0.5, sz * 44.05, 0.12, 25, 0.12, 'neonA');
+  });
+  for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) {
+    const b = m.box(x, 20, z, 3.2, 0.5, 3.2, 'anchor');
+    m.edgeGlow(b, 'neonB');
+  }
+
+  // ---------- Outer street ----------
+  m.box4(50, 0, 22, 2, 1.5, 4.4, 'car');
+  m.box4(22, 0, 50, 4.4, 1.5, 2, 'car');
+  for (const [x, z, w, d] of [[0, 50.5, 6, 1.6], [0, -50.5, 6, 1.6], [52.5, 0, 1.6, 6], [-52.5, 0, 1.6, 6]]) {
+    m.box(x, 0, z, w, 2.4, d, 'panel');
+    m.box(x, 2.4, z, w + 0.6, 0.25, d + 0.6, 'metal');
+  }
+
+  // ---------- Boundary ----------
+  for (const s of [-1, 1]) {
+    m.mm(-E - 2, -3, s * E, E + 2, 22, s * (E + 2), 'wall');
+    m.mm(s * E, -3, -E, s * (E + 2), 22, E, 'wall');
+    m.deco(0, 8, s * (E - 0.03), 2 * E, 0.12, 0.06, 'neonB');
+    m.deco(s * (E - 0.03), 8, 0, 0.06, 0.12, 2 * E, 'neonA');
+    m.mm(-E - 2, 22, s * E, E + 2, 140, s * (E + 2), 'invisible');
+    m.mm(s * E, 22, -E, s * (E + 2), 140, E, 'invisible');
+  }
+  m.light(32, 14, 32, 0xff2bd6, 30, 40);
+  m.light(-32, 14, -32, 0xff2bd6, 30, 40);
+  m.light(-32, 14, 32, 0x22e0ff, 30, 40);
+  m.light(32, 14, -32, 0x22e0ff, 30, 40);
+
+  // ---------- Spawns (all facing the centre) ----------
+  const face = (x, z) => Math.atan2(x, z);
+  for (const [x, z] of [[16, 5], [5, 16], [50, 10], [10, 50]]) {
+    m.mirror4((sx, sz) => m.spawn(sx * x, 0, sz * z, face(sx * x, sz * z)));
+  }
 
   return m.build({
     id: 'neon',
-    name: 'Neon District',
-    desc: 'Rain-slick cyberpunk blocks, wall-run alleys and a metro tunnel below.',
+    name: 'Neon Plaza',
+    desc: 'Night-city square: sunken plaza, rooftop loop, wall-run alleys and a metro below.',
     killY: -30,
     theme: {
-      skyTop: 0x05010f, skyBottom: 0x2a0b3d, horizon: 0xff2bd6, fog: 0x140724, fogNear: 30, fogFar: 170,
-      ambient: 0x6a5a9a, ambientIntensity: 1.1, sun: 0x9fb4ff, sunIntensity: 0.6, sunDir: [-0.4, 1, 0.3], bloom: 0.6, envIntensity: 0.2,
-      stars: true, rain: true, tiles: { concrete: 14, dark: 16 },
+      skyTop: 0x070818, skyBottom: 0x1d1440, horizon: 0xff3fa4, fog: 0x15112b, fogNear: 45, fogFar: 210,
+      ambient: 0x8a86c0, ambientIntensity: 1.2, sun: 0xb0bcff, sunIntensity: 0.7, sunDir: [-0.4, 1, 0.3], bloom: 0.5, envIntensity: 0.25,
+      stars: true, rain: false, tiles: { tower: 14 },
       mats: {
-        ground: [0x2a2a36, 0.85, 0.2], concrete: [0x1c1a2c, 0.9, 0.0, 0xffffff, 0.75, 'windows'], dark: [0x141320, 0.9, 0.0, 0xffffff, 0.55, 'windows'], trim: [0x3b3555, 0.6, 0.3],
-        metal: [0x4a4a5e, 0.45, 0.8], panel: [0x4a5878, 0.6, 0.4], car: [0x1d2a44, 0.3, 0.7],
-        window: [0xffc46b, 0, 0, 0xffb347, 1.1], neonA: [0x22e0ff, 0, 0, 0x22e0ff, 1.6], neonB: [0xff2bd6, 0, 0, 0xff2bd6, 1.6],
-        neonC: [0xb6ff3b, 0, 0, 0xb6ff3b, 1.4], anchor: [0x22e0ff, 0.2, 0.2, 0x0fa8d6, 1.6], pad: [0x00ffa3, 0, 0, 0x00ffa3, 3],
+        ground: [0x2a2e44, 0.85, 0.15], plaza: [0x3a3f5e, 0.7, 0.2], concrete: [0x30345a, 0.8, 0.1],
+        tower: [0x1f2238, 0.7, 0.2, 0xffffff, 0.4, 'windows'], wall: [0x1b1d30, 0.85, 0.1], trim: [0x4c5280, 0.55, 0.35],
+        metal: [0x707898, 0.4, 0.7], panel: [0x404a70, 0.6, 0.3], car: [0x2c3c60, 0.3, 0.6], plate: [0xa9b3e0, 0.35, 0.4],
+        planter: [0x2f6b5a, 0.8, 0.1], halo: [0x3c4470, 0.4, 0.5],
+        neonA: [0x22e0ff, 0, 0, 0x22e0ff, 1.5], neonB: [0xff2bd6, 0, 0, 0xff2bd6, 1.5], shop: [0xffb56b, 0, 0, 0xc9772e, 0.6],
+        anchor: [0x22e0ff, 0.2, 0.2, 0x0fa8d6, 1.2], pad: [0x00ffa3, 0, 0, 0x00ffa3, 2.5],
       },
     },
   });

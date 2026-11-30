@@ -33,7 +33,7 @@ export const DEFAULTS = {
   toggleGrapple: false,
   toggleAds: false,
   showFps: true,
-  speedometer: true,
+  speedometer: false,
   screenShake: 1,
   binds: { ...DEFAULT_BINDS },
 };

@@ -89,11 +89,11 @@ export function buildWorld(map, quality) {
   }
 
   // Jump pad beams
-  const beamMat = new THREE.MeshBasicMaterial({ color: 0x00ffa3, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0x00ffa3, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   for (const p of map.jumpPads) {
     const w = p.max[0] - p.min[0], d = p.max[2] - p.min[2];
-    const h = Math.min(14, p.vel[1] * 0.4);
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(w, d) * 0.45, Math.min(w, d) * 0.5, h, 20, 1, true), beamMat);
+    const h = Math.min(5, p.vel[1] * 0.2);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(w, d) * 0.3, Math.min(w, d) * 0.5, h, 20, 1, true), beamMat);
     beam.position.set((p.min[0] + p.max[0]) / 2, p.min[1] + h / 2, (p.min[2] + p.max[2]) / 2);
     group.add(beam);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.min(w, d) * 0.42, 0.06, 6, 24), new THREE.MeshBasicMaterial({ color: 0x7affd0, toneMapped: false }));
