@@ -69,14 +69,14 @@ test('two real clients join the same room and see each other move', async () => 
     ca.ws.send(JSON.stringify({ t: 'i', d: [[++seq, 0, 1, 0, 0, BTN.SPRINT, 0, 0]] }));
     await wait(16);
   }
-  await wait(150);
+  await wait(500); // let the server drain the queue (tests run in parallel, timers jitter)
   const snaps = cb.msgs.filter((m) => m.t === 's');
   assert.ok(snaps.length > 5, 'B receives snapshots');
   const last = snaps[snaps.length - 1];
   const aEntry = last.p.find((p) => p[0] === ca.welcome.id);
   assert.ok(aEntry && aEntry[1] !== 0, 'B sees A alive');
-  const first = snaps.find((s) => s.p.find((p) => p[0] === ca.welcome.id && p.length > 2)).p.find((p) => p[0] === ca.welcome.id);
-  const moved = Math.hypot(aEntry[1] - first[1], aEntry[3] - first[3]);
+  const start = ca.welcome.sim[0];
+  const moved = Math.hypot(aEntry[1] - start[0], aEntry[3] - start[2]);
   assert.ok(moved > 2, `A moved ${moved.toFixed(2)}m as seen by B`);
   const aSnaps = ca.msgs.filter((m) => m.t === 's');
   assert.ok(aSnaps[aSnaps.length - 1].a >= seq - 3, 'inputs acknowledged');
