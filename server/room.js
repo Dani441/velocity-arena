@@ -162,7 +162,13 @@ export class Room {
     this.tick++;
     this.time += DT;
     for (const p of this.players.values()) {
-      p.budget = Math.min(p.budget + 1, 10);
+      // 3% slack absorbs client clock drift; a long backlog (stalled tab, network burst) is trimmed
+      p.budget = Math.min(p.budget + 1.03, 10);
+      if (p.queue.length > 24) {
+        const drop = p.queue.splice(0, p.queue.length - 6);
+        const last = drop[drop.length - 1];
+        if (p.sim) { p.sim.m.btn = last.b; p.sim.w.btn = last.b; }
+      }
       while (p.queue.length && p.budget >= 1) {
         p.budget -= 1;
         this.processInput(p, p.queue.shift());

@@ -322,6 +322,7 @@ export class Menu {
 
   async saveLoadout(l) {
     this.state.profile.loadout = l;
+    if (!this.state.online) { try { localStorage.setItem('va_offline_loadout', JSON.stringify(l)); } catch { /* ignore */ } }
     if (this.inGame) this.inGame.setLoadout(l);
     if (this.state.online) { try { this.state.profile = await api.setLoadout(l); } catch { /* keep local */ } }
     this.render();

@@ -40,6 +40,7 @@ Other people on your network can join at `http://<your-ip>:8080`.
 | `npm run build` | Production client bundle in `dist/` |
 | `npm start` | Production server |
 | `node scripts/check-maps.js` | Validates every spawn point on every map |
+| `node scripts/bench.js 16` | Server CPU/bandwidth benchmark for a busy room |
 
 ## Controls (rebindable in Settings)
 

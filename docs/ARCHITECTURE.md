@@ -60,4 +60,4 @@ The server is authoritative for all progression. Loadouts and cosmetics are vali
 
 ## Bandwidth
 
-Snapshots are JSON with numbers rounded to 0.01. Each player costs roughly 80 bytes per snapshot, so a full 16-player room is around 40 KB/s down per client. If bandwidth becomes a cost issue, switching to a binary encoding (DataView or msgpack) is a contained change in `room.sendSnapshots` and `game.onSnapshot`.
+Snapshots are JSON with numbers rounded to 0.01. A busy 16-player room measures around 45 KB/s down per client (`node scripts/bench.js 16`), and the server spends about 0.4 ms per tick on it. If bandwidth becomes a cost issue, switching to a binary encoding (DataView or msgpack) is a contained change in `room.sendSnapshots` and `game.onSnapshot`.

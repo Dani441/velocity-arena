@@ -37,13 +37,16 @@ window.addEventListener('keydown', unlockAudio);
 const offlineProfile = () => ({
   id: 'offline', name: 'Player', registered: false, xp: 0, level: 1, into: 0, next: 600,
   stats: {}, weaponKills: {}, daily: [], milestones: [], titles: ['rookie'],
-  cosmetics: { ...DEFAULT_COSMETICS }, loadout: JSON.parse(localStorage.getItem('va_offline_loadout') || 'null') || { ...DEFAULT_LOADOUT, attachments: {} },
+  cosmetics: { ...DEFAULT_COSMETICS }, loadout: readLocal('va_offline_loadout') || { ...DEFAULT_LOADOUT, attachments: {} },
 });
+
+function readLocal(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
+function writeLocal(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* storage unavailable */ } }
 
 const controller = {
   resume() { uiRoot.innerHTML = ''; if (game) { game.paused = false; input.lock(); } },
   leave() { endGame(); },
-  setLoadout(l) { if (game) game.setLoadout(l); if (!state.online) localStorage.setItem('va_offline_loadout', JSON.stringify(l)); },
+  setLoadout(l) { if (game) game.setLoadout(l); if (!state.online) writeLocal('va_offline_loadout', l); },
   setCosmetics(c) { if (game) game.setCosmetics(c); },
 };
 

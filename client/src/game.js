@@ -414,7 +414,7 @@ export class Game {
         const vp = this.posOf(e.v);
         if (vp) { this.fx.flash([vp[0], vp[1] + 1, vp[2]], 0xff2b5a, 2, 0.3, true); this.fx.burst([vp[0], vp[1] + 1, vp[2]], 0xff2b5a, 50, 9, 0.2, 0.6, 4); }
         audio.play('execute', e.a === me || e.v === me ? null : vp);
-        if (e.a === me) { this.hud.banner('EXECUTION', 'HOOKBLADE'); this.fx.shake = 0.8; }
+        if (e.a === me) { this.hud.banner('EXECUTION', 'HOOKBLADE'); this.fx.shake = 0.8; this.vm.melee(0.45); this.kick -= 0.08; }
         this.hooked = false; this.hud.hooked(false);
         break;
       }
