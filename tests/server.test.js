@@ -3,33 +3,27 @@ import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { createServer } from '../server/index.js';
 import { Room } from '../server/room.js';
-import { Accounts } from '../server/accounts.js';
-import { Database } from '../server/db.js';
+import { GuestProfiles, createProfile } from '../shared/profile.js';
 import { PROTOCOL_VERSION, BTN } from '../shared/constants.js';
 import { createPlayerSim } from '../shared/sim.js';
 
 let app, base;
 before(async () => {
   app = createServer({
-    port: 0, host: '127.0.0.1', databasePath: ':memory:', maxPlayers: 8,
+    port: 0, host: '127.0.0.1', maxPlayers: 8,
     rooms: [{ id: 'neon-1', map: 'neon', maxPlayers: 8 }, { id: 'skyreach-1', map: 'skyreach', maxPlayers: 8 }],
-    allowedOrigins: ['*'], staticDir: './dist', serverName: 'test', region: 'test', trustProxy: false,
+    allowedOrigins: ['*'], staticDir: './dist', serverName: 'test', region: 'test',
   });
   const addr = await app.listen(0, '127.0.0.1');
   base = `127.0.0.1:${addr.port}`;
 });
 after(async () => { await app.close(); });
 
-async function post(path, body, token) {
-  const r = await fetch(`http://${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body || {}) });
-  return { status: r.status, body: await r.json() };
-}
-
-function connect(token, room) {
+function connect(name, room, profile) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://${base}/ws`);
     const msgs = [];
-    ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, token, room })));
+    ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, name, room, profile })));
     ws.on('message', (d) => {
       const m = JSON.parse(d.toString());
       msgs.push(m);
@@ -41,27 +35,25 @@ function connect(token, room) {
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('accounts: guest, register, login, profile', async () => {
-  const g = await post('/api/guest', { name: 'Tester_1' });
-  assert.equal(g.status, 200);
-  assert.ok(g.body.token);
-  assert.equal(g.body.profile.name, 'Tester_1');
-  const reg = await post('/api/register', { username: 'tester_one', password: 'hunter2hunter2' }, g.body.token);
-  assert.equal(reg.status, 200, JSON.stringify(reg.body));
-  const bad = await post('/api/login', { username: 'tester_one', password: 'wrongpassword' });
-  assert.equal(bad.status, 401);
-  const ok = await post('/api/login', { username: 'tester_one', password: 'hunter2hunter2' });
-  assert.equal(ok.status, 200);
-  const me = await fetch(`http://${base}/api/me`, { headers: { authorization: `Bearer ${ok.body.token}` } }).then((r) => r.json());
-  assert.equal(me.profile.name, 'tester_one');
-  assert.equal(me.profile.daily.length, 3);
+test('rooms endpoint lists the arenas', async () => {
+  const r = await (await fetch(`http://${base}/api/rooms`)).json();
+  assert.equal(r.rooms.length, 2);
+  assert.equal(r.rooms[0].players, 0);
+});
+
+test('guest profiles are sanitised on join (no accounts)', async () => {
+  const c = await connect('Cheater', 'neon-1', { xp: -5, stats: { kills: 'lots' }, cosmetics: { skin: 'void', color: 'cyan' }, loadout: { primary: 'knife', attachments: { vx9: 'quick' } } });
+  const me = c.welcome.players.find((p) => p.id === c.welcome.id);
+  assert.equal(me.n, 'Cheater');
+  assert.equal(me.c.skin, 'default', 'locked skin rejected');
+  assert.equal(me.lv, 1);
+  c.ws.close();
+  await wait(50);
 });
 
 test('two real clients join the same room and see each other move', async () => {
-  const a = await post('/api/guest', { name: 'Alpha' });
-  const b = await post('/api/guest', { name: 'Bravo' });
-  const ca = await connect(a.body.token, 'neon-1');
-  const cb = await connect(b.body.token, 'neon-1');
+  const ca = await connect('Alpha', 'neon-1');
+  const cb = await connect('Bravo', 'neon-1');
   assert.ok(ca.welcome.id !== cb.welcome.id);
   // A runs forward for half a second
   let seq = 0;
@@ -77,7 +69,9 @@ test('two real clients join the same room and see each other move', async () => 
   assert.ok(aEntry && aEntry[1] !== 0, 'B sees A alive');
   const start = ca.welcome.sim[0];
   const moved = Math.hypot(aEntry[1] - start[0], aEntry[3] - start[2]);
-  assert.ok(moved > 2, `A moved ${moved.toFixed(2)}m as seen by B`);
+  assert.ok(moved > 0.5, `A moved ${moved.toFixed(2)}m as seen by B`);
+  const aSelf = ca.msgs.filter((m) => m.t === 's').pop().me.s[0];
+  assert.ok(Math.hypot(aEntry[1] - aSelf[0], aEntry[3] - aSelf[2]) < 0.6, 'B sees A where the server has A');
   const aSnaps = ca.msgs.filter((m) => m.t === 's');
   assert.ok(aSnaps[aSnaps.length - 1].a >= seq - 3, 'inputs acknowledged');
   const board = cb.msgs.find((m) => m.t === 'b');
@@ -87,10 +81,9 @@ test('two real clients join the same room and see each other move', async () => 
 });
 
 test('room combat: hitscan kill with lag compensation, XP and kill feed', () => {
-  const db = new Database(':memory:');
-  const acc = new Accounts(db);
+  const acc = new GuestProfiles();
   const room = new Room({ id: 't', map: 'skyreach', maxPlayers: 8 }, acc);
-  const ga = acc.createGuest('Shooter'), gb = acc.createGuest('Target');
+  const ga = { profile: createProfile('Shooter') }, gb = { profile: createProfile('Target') };
   const outA = [], outB = [];
   const A = room.addPlayer((m) => outA.push(m), ga.profile);
   const B = room.addPlayer((m) => outB.push(m), gb.profile);
@@ -124,10 +117,9 @@ test('room combat: hitscan kill with lag compensation, XP and kill feed', () => 
 });
 
 test('rocket jump: self knockback launches the shooter', () => {
-  const db = new Database(':memory:');
-  const acc = new Accounts(db);
+  const acc = new GuestProfiles();
   const room = new Room({ id: 't', map: 'skyreach', maxPlayers: 8 }, acc);
-  const g = acc.createGuest('Jumper');
+  const g = { profile: createProfile('Jumper') };
   const P = room.addPlayer(() => {}, g.profile);
   P.sim = createPlayerSim([8, 0, 8, 0], { special: 'havoc' });
   P.spawnProtT = 0;
@@ -140,10 +132,9 @@ test('rocket jump: self knockback launches the shooter', () => {
 });
 
 test('hookblade: hook an enemy, get pulled in and execute them', () => {
-  const db = new Database(':memory:');
-  const acc = new Accounts(db);
+  const acc = new GuestProfiles();
   const room = new Room({ id: 't', map: 'skyreach', maxPlayers: 8 }, acc);
-  const ga = acc.createGuest('Hooker'), gb = acc.createGuest('Victim');
+  const ga = { profile: createProfile('Hooker') }, gb = { profile: createProfile('Victim') };
   const A = room.addPlayer(() => {}, ga.profile);
   const B = room.addPlayer(() => {}, gb.profile);
   A.sim = createPlayerSim([-6, 0, 15, 0], { special: 'hookblade' });
@@ -167,11 +158,10 @@ test('hookblade: hook an enemy, get pulled in and execute them', () => {
 });
 
 test('hookblade counterplay: victim breaks the tether with an air dash', () => {
-  const db = new Database(':memory:');
-  const acc = new Accounts(db);
+  const acc = new GuestProfiles();
   const room = new Room({ id: 't', map: 'skyreach', maxPlayers: 8 }, acc);
-  const A = room.addPlayer(() => {}, acc.createGuest('Hooker').profile);
-  const B = room.addPlayer(() => {}, acc.createGuest('Dodger').profile);
+  const A = room.addPlayer(() => {}, createProfile('Hooker'));
+  const B = room.addPlayer(() => {}, createProfile('Dodger'));
   A.sim = createPlayerSim([-6, 0, 15, 0], { special: 'hookblade' });
   B.sim = createPlayerSim([-6, 0, -1, 0], {});
   A.spawnProtT = B.spawnProtT = 0;

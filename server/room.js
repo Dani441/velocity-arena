@@ -18,14 +18,14 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const r1 = (v) => Math.round(v * 10) / 10;
 
 export class Room {
-  constructor({ id, map, maxPlayers }, accounts) {
+  constructor({ id, map, maxPlayers }, profiles) {
     this.id = id;
     this.mapId = map;
     const loaded = loadMap(map);
     this.map = loaded.map;
     this.world = loaded.world;
     this.maxPlayers = maxPlayers;
-    this.accounts = accounts;
+    this.profiles = profiles;
     this.players = new Map();
     this.nextPid = 1;
     this.tick = 0;
@@ -50,7 +50,7 @@ export class Room {
     if (this.nextPid > 60000) this.nextPid = 1;
     const lvl = levelInfo(profile.xp).level;
     const p = {
-      pid, send, profile, accountId: profile.id, name: profile.name,
+      pid, send, profile, name: profile.name, profDirty: false, profSent: 0,
       cos: profile.cosmetics, level: lvl, title: (TITLES[profile.cosmetics.title] || TITLES.rookie).name,
       loadout: sanitizeLoadout(profile.loadout), pendingLoadout: null,
       salt: (Math.random() * 0x7fffffff) | 0,
@@ -85,14 +85,16 @@ export class Room {
   }
 
   setLoadout(p, l) {
-    const clean = this.accounts.setLoadout(p.profile, l);
+    const clean = this.profiles.setLoadout(p.profile, l);
+    p.profDirty = true;
     // apply instantly if just spawned, otherwise on next respawn
     if (p.alive && this.time - p.spawnT < 3 && p.spawnProtT > 0) { p.loadout = clean; this.respawn(p, p.sim.m.pos.concat([p.sim.m.yaw])); }
     else p.pendingLoadout = clean;
   }
 
   setCosmetics(p, c) {
-    p.cos = this.accounts.setCosmetics(p.profile, c);
+    p.cos = this.profiles.setCosmetics(p.profile, c);
+    p.profDirty = true;
     p.title = (TITLES[p.cos.title] || TITLES.rookie).name;
     this.events.push({ k: 'info', ...this.playerInfo(p) });
   }
@@ -246,7 +248,8 @@ export class Room {
 
   /** Record a lifetime stat and grant XP for completed challenges. */
   stat(p, key, n, mode) {
-    const rewards = this.accounts.record(p.profile, key, n, mode);
+    p.profDirty = true;
+    const rewards = this.profiles.record(p.profile, key, n, mode);
     for (const r of rewards) {
       p.events.push({ k: 'challenge', n: r.name, xp: r.xp });
       this.giveXp(p, r.xp);
@@ -254,7 +257,8 @@ export class Room {
   }
 
   giveXp(p, n) {
-    const lvl = this.accounts.grantXp(p.profile, n);
+    p.profDirty = true;
+    const lvl = this.profiles.grantXp(p.profile, n);
     if (lvl) {
       p.level = lvl;
       p.events.push({ k: 'levelup', l: lvl });
@@ -472,7 +476,7 @@ export class Room {
       this.stat(a, 'mostKillsLife', a.lifeKills, 'max');
       if (wid && WEAPONS[wid]) {
         a.profile.weaponKills[wid] = (a.profile.weaponKills[wid] || 0) + 1;
-        this.accounts.markDirty(a.profile);
+        this.profiles.markDirty(a.profile);
       }
       this.giveXp(a, xp);
       a.events.push({ k: 'kill', v: v.name, xp, r: reasons, s: a.streak });
@@ -789,6 +793,12 @@ export class Room {
       if (p.alive) {
         me.s = serializeSim(p.sim);
         me.pull = p.sim.m.pull ? p.sim.m.pull.map(r2) : 0;
+      }
+      if (p.profDirty && this.tick - p.profSent >= 30) {
+        // the player's browser keeps their progression; push it whenever it changes
+        p.events.push({ k: 'profile', p: p.profile });
+        p.profDirty = false;
+        p.profSent = this.tick;
       }
       const msg = { t: 's', k: this.tick, tm: Math.round(this.time * 1000) / 1000, a: p.ackSeq, me, p: players, x: projs, d: decoys, sm: smokes, e: events, pe: p.events };
       p.events = [];

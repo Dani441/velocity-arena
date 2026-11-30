@@ -5,7 +5,9 @@ import { SKINS, KILL_FX, COLORS, TITLES, levelInfo, isUnlocked } from '../../../
 import { MAP_IDS, loadMap, mapInfo } from '../../../shared/maps/index.js';
 import { buildWorld } from '../render/world.js';
 import { settings, saveSettings, BIND_LABELS, keyName, DEFAULTS, DEFAULT_BINDS } from '../settings.js';
-import { api } from '../api.js';
+import { api, saveProfile, validName } from '../api.js';
+import { profileView, cleanLoadout } from '../../../shared/profile.js';
+import { sanitizeCosmetics } from '../../../shared/progression.js';
 import { audio } from '../audio.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -61,6 +63,7 @@ export class Menu {
   }
 
   get profile() { return this.state.profile; }
+  get view() { return profileView(this.state.profile); }
 
   show(section = this.section) {
     this.inGame = null;
@@ -88,7 +91,7 @@ export class Menu {
         <div class="menu-top">
           <div class="logo"><b>VELOCITY</b> ARENA<small>MOVEMENT · SHOOTER · NO ROUNDS</small></div>
           <div class="profile-chip" data-act="account">
-            <div><div class="name">${esc(p.name)}</div><div class="title">${esc(TITLES[p.cosmetics.title]?.name || 'Rookie')} · ${p.registered ? 'Registered' : 'Guest'}${this.state.online ? '' : ' · OFFLINE'}</div></div>
+            <div><div class="name">${esc(p.name)}</div><div class="title">${esc(TITLES[p.cosmetics.title]?.name || 'Rookie')}${this.state.online ? ' · click to rename' : ' · OFFLINE'}</div></div>
             <div class="lvl-badge" style="--p:${Math.round((li.into / li.next) * 100)}%"><span>${li.level}</span></div>
           </div>
         </div>
@@ -140,7 +143,7 @@ export class Menu {
 
   homeHtml() {
     const p = this.profile;
-    const daily = (p.daily || []).map((c) => `<div class="chal ${c.done ? 'done' : ''}"><span>${c.done ? '✓ ' : ''}${esc(c.name)}</span><div class="bar"><i style="width:${(c.progress / c.n) * 100}%"></i></div><span class="xp">+${c.xp}</span></div>`).join('');
+    const daily = this.view.dailyView.map((c) => `<div class="chal ${c.done ? 'done' : ''}"><span>${c.done ? '✓ ' : ''}${esc(c.name)}</span><div class="bar"><i style="width:${(c.progress / c.n) * 100}%"></i></div><span class="xp">+${c.xp}</span></div>`).join('');
     return `<div class="home-hero">
       <h1>MOVE <span>FAST.</span><br>SHOOT <span>FASTER.</span></h1>
       <p>A continuous free-for-all. No rounds, no lobbies, no waiting — drop in, wall-run, grapple, slide and fight. Respawn instantly. Every elimination earns XP.</p>
@@ -148,6 +151,7 @@ export class Menu {
         <button class="btn primary big" data-act="quick" ${this.state.online ? '' : 'disabled'}>Quick Play</button>
         <button class="btn big" data-act="practice">Practice Range</button>
       </div>
+      <p style="color:var(--dim);font-size:13px;margin-top:12px">Playing as <b style="color:var(--ink)">${esc(p.name)}</b> · <a href="#" data-act="rename" style="color:var(--cyan)">change name</a></p>
       ${this.state.online ? '' : '<p style="color:var(--gold);font-size:13px;margin-top:14px">Game server unreachable — online play is unavailable. Practice runs fully in your browser.</p>'}
       ${daily ? `<div class="panel" style="margin-top:28px;padding:16px 20px"><h3 style="margin-top:0">Daily challenges</h3>${daily}</div>` : ''}
     </div>`;
@@ -165,7 +169,7 @@ export class Menu {
             <div class="desc">${esc(r.id)}</div>
             <button class="btn ${r.players < r.max ? 'primary' : ''}" data-join="${esc(r.id)}" ${r.players >= r.max ? 'disabled' : ''}>${r.players >= r.max ? 'Full' : 'Join'}</button></div>`;
         }).join('');
-    return `<div class="panel"><h2>Play</h2><p class="sub">Continuous free-for-all arenas. Join any time — your stats and XP are saved.${rooms ? ` Server region: <b>${esc(rooms.region)}</b>.` : ''}</p>
+    return `<div class="panel"><h2>Play</h2><p class="sub">Continuous free-for-all arenas. Join any time — no account needed, your XP and stats are saved in this browser.${rooms ? ` Server region: <b>${esc(rooms.region)}</b>.` : ''}</p>
       <div class="row"><button class="btn primary big" data-act="quick" ${this.state.online ? '' : 'disabled'}>Quick Play</button><button class="btn" data-act="refresh">Refresh</button></div>
       <h3>Server browser</h3><div class="rooms">${list}</div>
       <h3>Practice range (offline)</h3>
@@ -238,9 +242,8 @@ export class Menu {
     const kd = s.deaths ? (s.kills / s.deaths).toFixed(2) : (s.kills || 0).toFixed(2);
     const stat = (v, n) => `<div class="stat"><b>${v}</b><span>${n}</span></div>`;
     const km = (s.distance || 0) / 1000;
-    const lb = this.state.leaderboard;
-    const milestones = (this.profile.milestones || []).map((c) => `<div class="chal ${c.done ? 'done' : ''}"><span>${c.done ? '✓ ' : ''}${esc(c.name)}</span><div class="bar"><i style="width:${(c.progress / c.n) * 100}%"></i></div><span class="xp">+${c.xp}</span></div>`).join('');
-    const daily = (this.profile.daily || []).map((c) => `<div class="chal ${c.done ? 'done' : ''}"><span>${c.done ? '✓ ' : ''}${esc(c.name)}</span><div class="bar"><i style="width:${(c.progress / c.n) * 100}%"></i></div><span class="xp">+${c.xp}</span></div>`).join('');
+    const milestones = this.view.milestoneView.map((c) => `<div class="chal ${c.done ? 'done' : ''}"><span>${c.done ? '✓ ' : ''}${esc(c.name)}</span><div class="bar"><i style="width:${(c.progress / c.n) * 100}%"></i></div><span class="xp">+${c.xp}</span></div>`).join('');
+    const daily = this.view.dailyView.map((c) => `<div class="chal ${c.done ? 'done' : ''}"><span>${c.done ? '✓ ' : ''}${esc(c.name)}</span><div class="bar"><i style="width:${(c.progress / c.n) * 100}%"></i></div><span class="xp">+${c.xp}</span></div>`).join('');
     return `<div class="panel"><h2>Statistics</h2><p class="sub">Lifetime stats for ${esc(this.profile.name)}.</p>
       <div class="stat-grid">
         ${stat(s.kills || 0, 'Eliminations')}${stat(s.deaths || 0, 'Deaths')}${stat(kd, 'K/D ratio')}${stat(s.headshots || 0, 'Headshot kills')}
@@ -249,12 +252,9 @@ export class Menu {
         ${stat(s.meleeKills || 0, 'Melee kills')}${stat(s.wallJumps || 0, 'Wall jumps')}${stat(s.grapples || 0, 'Grapples')}${stat(s.slides || 0, 'Slides')}
         ${stat(s.dashes || 0, 'Air dashes')}${stat(km.toFixed(1) + ' km', 'Distance travelled')}${stat(Math.round((s.playTime || 0) / 60) + ' min', 'Time played')}${stat(levelInfo(this.profile.xp).level, 'Level')}
       </div>
-      <h3>Daily challenges</h3>${daily || '<p class="sub">Connect to the server to see today\'s challenges.</p>'}
+      <h3>Daily challenges</h3>${daily}
       <h3>Movement & combat milestones</h3>${milestones}
-      <h3>Global leaderboard</h3>
-      <div class="slot-tabs">${['xp', 'kills', 'streak'].map((k) => `<button data-lb="${k}" class="${this.lbSort === k ? 'active' : ''}">${{ xp: 'Level / XP', kills: 'Eliminations', streak: 'Best streak' }[k]}</button>`).join('')}</div>
-      ${!this.state.online ? '<p class="sub">Offline.</p>' : !lb ? '<p class="sub">Loading…</p>' : `<table class="lb"><tr><th>#</th><th>Player</th><th class="num">Level</th><th class="num">Kills</th><th class="num">K/D</th><th class="num">Best streak</th></tr>
-        ${lb.map((r) => `<tr class="${r.name === this.profile.name ? 'me' : ''}"><td>${r.rank}</td><td>${esc(r.name)} <span style="color:var(--gold);font-size:11px">${esc(r.title !== 'Rookie' ? r.title : '')}</span></td><td class="num">${r.level}</td><td class="num">${r.kills}</td><td class="num">${r.deaths ? (r.kills / r.deaths).toFixed(2) : r.kills}</td><td class="num">${r.bestStreak}</td></tr>`).join('')}</table>`}
+      <p class="sub" style="margin-top:18px">Your progress is saved in this browser. Clearing site data resets it.</p>
     </div>`;
   }
 
@@ -287,51 +287,47 @@ export class Menu {
       </div></div>`;
   }
 
-  accountModal() {
-    const p = this.profile;
+  nameModal() {
     const back = document.createElement('div');
     back.className = 'modal-back';
-    back.innerHTML = `<div class="modal">
-      <h2>${p.registered ? 'Account' : 'Guest account'}</h2>
-      ${p.registered ? `<p>Signed in as <b>${esc(p.name)}</b>.</p><div class="row"><button class="btn" data-m="logout">Sign out</button><button class="btn" data-m="close">Close</button></div>` : `
-        <p class="sub" style="color:var(--dim)">You're playing as a guest. Claim this account to keep your progress on any device.</p>
-        <div class="form">
-          <h3 style="margin:6px 0 0;font-size:13px;color:var(--dim)">CHANGE GUEST NAME</h3>
-          <div class="row"><input id="m-name" maxlength="16" value="${esc(p.name)}"><button class="btn small" data-m="rename">Save</button></div>
-          <h3 style="margin:10px 0 0;font-size:13px;color:var(--dim)">CREATE ACCOUNT</h3>
-          <input id="m-user" placeholder="Username (3-16 letters/numbers/_)" maxlength="16">
-          <input id="m-pass" type="password" placeholder="Password (8+ characters)">
-          <div class="row"><button class="btn primary" data-m="register">Create account</button><button class="btn" data-m="login">Sign in instead</button><button class="btn" data-m="close">Close</button></div>
-        </div>`}
+    back.innerHTML = `<div class="modal"><h2>Your name</h2>
+      <p class="sub" style="color:var(--dim)">No account needed. Your name and progress are saved in this browser.</p>
+      <div class="form"><input id="m-name" maxlength="16" value="${esc(this.profile.name)}">
+      <div class="row"><button class="btn primary" data-m="save">Save</button><button class="btn" data-m="close">Cancel</button></div></div>
       <div class="err"></div></div>`;
     this.root.appendChild(back);
-    const err = back.querySelector('.err');
-    back.addEventListener('click', async (e) => {
+    const input = back.querySelector('#m-name');
+    input.focus();
+    input.select();
+    const save = () => {
+      const n = input.value.trim();
+      if (!validName(n)) { back.querySelector('.err').textContent = '3-16 letters, numbers or _'; return; }
+      this.state.profile.name = n;
+      saveProfile(this.state.profile);
+      back.remove();
+      this.render();
+    };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
+    back.addEventListener('click', (e) => {
       const m = e.target.dataset.m;
-      if (!m) { if (e.target === back) back.remove(); return; }
-      err.textContent = '';
-      try {
-        if (m === 'close') back.remove();
-        else if (m === 'logout') { await api.logout(); location.reload(); }
-        else if (m === 'rename') { this.state.profile = await api.rename(back.querySelector('#m-name').value.trim()); back.remove(); this.render(); }
-        else if (m === 'register') { this.state.profile = await api.register(back.querySelector('#m-user').value.trim(), back.querySelector('#m-pass').value); back.remove(); this.render(); }
-        else if (m === 'login') { this.state.profile = await api.login(back.querySelector('#m-user').value.trim(), back.querySelector('#m-pass').value); back.remove(); this.render(); }
-      } catch (ex) { err.textContent = ex.message; }
+      if (m === 'save') save();
+      else if (m === 'close' || e.target === back) back.remove();
     });
   }
 
-  async saveLoadout(l) {
-    this.state.profile.loadout = l;
-    if (!this.state.online) { try { localStorage.setItem('va_offline_loadout', JSON.stringify(l)); } catch { /* ignore */ } }
-    if (this.inGame) this.inGame.setLoadout(l);
-    if (this.state.online) { try { this.state.profile = await api.setLoadout(l); } catch { /* keep local */ } }
+  saveLoadout(l) {
+    const clean = cleanLoadout(this.state.profile, l);
+    this.state.profile.loadout = clean;
+    saveProfile(this.state.profile);
+    if (this.inGame) this.inGame.setLoadout(clean);
     this.render();
   }
 
-  async saveCosmetics(c) {
-    this.state.profile.cosmetics = c;
-    if (this.inGame) this.inGame.setCosmetics(c);
-    if (this.state.online) { try { this.state.profile = await api.setCosmetics(c); } catch { /* ignore */ } }
+  saveCosmetics(c) {
+    const clean = sanitizeCosmetics(c, this.state.profile);
+    this.state.profile.cosmetics = clean;
+    saveProfile(this.state.profile);
+    if (this.inGame) this.inGame.setCosmetics(clean);
     this.render();
   }
 
@@ -366,7 +362,6 @@ export class Menu {
       if (b.dataset.ok === '0') return;
       this.saveCosmetics({ ...this.profile.cosmetics, [b.dataset.cos]: b.dataset.id });
     });
-    r.querySelectorAll('[data-lb]').forEach((b) => b.onclick = () => { this.lbSort = b.dataset.lb; this.state.leaderboard = null; this.render(); this.loadLeaderboard(); });
     r.querySelectorAll('[data-set]').forEach((inp) => inp.oninput = () => {
       settings[inp.dataset.set] = parseFloat(inp.value);
       inp.nextElementSibling.textContent = inp.dataset.set.includes('Volume') ? Math.round(inp.value * 100) : (+inp.value).toFixed(inp.step < 1 ? 2 : 0);
@@ -383,7 +378,7 @@ export class Menu {
       };
     });
     const chip = r.querySelector('[data-act="account"]');
-    if (chip) chip.onclick = () => this.state.online && this.accountModal();
+    if (chip) chip.onclick = () => this.nameModal();
   }
 
   act(a) {
@@ -392,20 +387,14 @@ export class Menu {
     else if (a === 'refresh') { this.state.rooms = null; this.render(); this.loadRooms(); }
     else if (a === 'resume') { this.root.innerHTML = ''; this.inGame && this.inGame.resume(); }
     else if (a === 'leave') { this.inGame && this.inGame.leave(); }
+    else if (a === 'rename') this.nameModal();
     else if (a === 'resetbinds') { settings.binds = { ...DEFAULT_BINDS }; saveSettings(); this.render(); }
   }
 
   go(section) {
     this.section = section;
     if (section === 'play') this.loadRooms();
-    if (section === 'stats') { this.loadLeaderboard(); this.refreshProfile(); }
-    if (section === 'home') this.refreshProfile();
     this.render();
-  }
-
-  async refreshProfile() {
-    if (!this.state.online) return;
-    try { this.state.profile = await api.me(); if (!this.inGame) this.render(); } catch { /* ignore */ }
   }
 
   async loadRooms() {
@@ -414,11 +403,6 @@ export class Menu {
     if (this.section === 'play' && !this.inGame) this.render();
   }
 
-  async loadLeaderboard() {
-    if (!this.state.online) return;
-    try { this.state.leaderboard = await api.leaderboard(this.lbSort); } catch { this.state.leaderboard = []; }
-    if (this.section === 'stats' && !this.inGame) this.render();
-  }
 }
 
 export { DEFAULTS, DEFAULT_LOADOUT };

@@ -4,8 +4,7 @@
 // substitute for online play).
 import { PROTOCOL_VERSION, DT } from '../../shared/constants.js';
 import { Room } from '../../server/room.js';
-import { sanitizeLoadout } from '../../shared/weapons.js';
-import { sanitizeCosmetics } from '../../shared/progression.js';
+import { GuestProfiles, sanitizeProfile } from '../../shared/profile.js';
 import { createMoveState } from '../../shared/movement.js';
 
 export class NetClient {
@@ -16,12 +15,12 @@ export class NetClient {
     this.online = true;
   }
 
-  connect(url, token, room) {
+  connect(url, profile, room) {
     return new Promise((resolve, reject) => {
       const ws = (this.ws = new WebSocket(url));
       let welcomed = false;
       const timer = setTimeout(() => { if (!welcomed) { ws.close(); reject(new Error('Connection timed out')); } }, 10000);
-      ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, token, room }));
+      ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, room, name: profile.name, profile }));
       ws.onmessage = (ev) => {
         let m;
         try { m = JSON.parse(ev.data); } catch { return; }
@@ -40,14 +39,6 @@ export class NetClient {
   close() { if (this.ws) { this.onClose = null; this.ws.close(); } }
 }
 
-class LocalAccounts {
-  record() { return []; }
-  grantXp(p, n) { p.xp += n; return null; }
-  markDirty() {}
-  setLoadout(p, l) { p.loadout = sanitizeLoadout(l); return p.loadout; }
-  setCosmetics(p, c) { p.cosmetics = sanitizeCosmetics(c, p); return p.cosmetics; }
-}
-
 export class LocalTransport {
   constructor(mapId) {
     this.mapId = mapId;
@@ -56,14 +47,14 @@ export class LocalTransport {
     this.online = false;
   }
 
-  async connect(_url, _token, _room, profile) {
-    const accounts = new LocalAccounts();
-    this.room = new Room({ id: 'practice', map: this.mapId, maxPlayers: 1 }, accounts);
-    this.room.mapName = 'Practice';
-    const p = JSON.parse(JSON.stringify({ id: 'local', name: profile.name, xp: profile.xp, cosmetics: profile.cosmetics, loadout: profile.loadout, weaponKills: profile.weaponKills || {}, stats: {} }));
+  async connect(_url, profile) {
+    // practice uses a throwaway copy of the profile: nothing earned here is saved
+    this.room = new Room({ id: 'practice', map: this.mapId, maxPlayers: 1 }, new GuestProfiles());
+    const p = sanitizeProfile(JSON.parse(JSON.stringify(profile)));
     let welcome = null;
     this.player = this.room.addPlayer((m) => {
       if (m.t === 'welcome') { welcome = m; return; }
+      if (m.t === 's') m.pe = m.pe.filter((e) => e.k !== 'profile');
       if (this.onMessage) queueMicrotask(() => this.onMessage && this.onMessage(m));
     }, p);
     this.player.spawnProtT = 0;

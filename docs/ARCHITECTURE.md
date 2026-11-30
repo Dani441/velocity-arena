@@ -10,8 +10,8 @@
  │ snapshot → reconcile    │ ◀──────────── │  shots → lag-comp hitscan    │
  │ remote players: interp. │ snapshots 30Hz│  projectiles / abilities     │
  │ render, audio, HUD      │               │  damage, kills, XP, events   │
- └─────────────────────────┘   REST /api   │ Accounts + SQLite            │
-                                           └─────────────────────────────┘
+ │ profile in localStorage │               │  (no database, no accounts)  │
+ └─────────────────────────┘               └─────────────────────────────┘
 ```
 
 Everything that affects gameplay (movement, weapon timing, spread, ability cooldowns, collisions and map geometry) lives in `shared/`. The client and the server run exactly the same code.
@@ -45,14 +45,12 @@ Everything that affects gameplay (movement, weapon timing, spread, ability coold
 
 There are no rounds. Players join, respawn automatically after 1.6 s (or sooner by clicking), get 1.5 s of spawn protection (removed when they fire), and are placed at the spawn point farthest from enemies. Health regenerates after 4 s without taking damage. Falling out of the map counts as a kill for the last player who damaged you.
 
-## Persistence
+## Guest profiles (no accounts)
 
-- `accounts`: a guest account is created automatically and can later be claimed with a username and password (scrypt hashes).
-- `sessions`: random tokens, stored only as SHA-256 hashes.
-- `profiles`: XP and the leaderboard columns, plus a JSON blob with stats, weapon kills, dailies, milestones, cosmetics and loadout.
-- Profiles are cached in memory and flushed every 15 s and on shutdown.
-
-The server is authoritative for all progression. Loadouts and cosmetics are validated against unlocks.
+- On joining, the browser sends its saved profile (name, XP, stats, weapon kills, daily progress, milestones, cosmetics and loadout) in the `hello` message.
+- The server checks it in `shared/profile.js#sanitizeProfile`: values are clamped, unknown fields are dropped, and locked cosmetics and attachments are removed.
+- During play the server stays authoritative. It awards XP, records stats and completes challenges on its in-memory copy, then pushes a `profile` event whenever that copy changes, at most twice a second. The client saves it to `localStorage`.
+- A player who edits their own `localStorage` can unlock cosmetics for themselves. That's an accepted trade-off for a free, account-less, database-less setup: nothing competitive is stored on the server. If you later want tamper-proof progression or a global leaderboard, add a database (for example Postgres or a free Supabase or Neon tier) and look profiles up by a token instead of trusting the client.
 
 ## Practice range
 

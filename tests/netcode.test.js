@@ -11,8 +11,8 @@ import { loadMap } from '../shared/maps/index.js';
 let app, base;
 before(async () => {
   app = createServer({
-    port: 0, host: '127.0.0.1', databasePath: ':memory:', maxPlayers: 8,
-    rooms: [{ id: 'neon-1', map: 'neon', maxPlayers: 8 }], allowedOrigins: ['*'], staticDir: './dist', serverName: 't', region: 't', trustProxy: false,
+    port: 0, host: '127.0.0.1', maxPlayers: 8,
+    rooms: [{ id: 'neon-1', map: 'neon', maxPlayers: 8 }], allowedOrigins: ['*'], staticDir: './dist', serverName: 't', region: 't',
   });
   const addr = await app.listen(0, '127.0.0.1');
   base = `127.0.0.1:${addr.port}`;
@@ -20,7 +20,6 @@ before(async () => {
 after(async () => { await app.close(); });
 
 test('client prediction stays in sync with the authoritative server under 80ms latency', async () => {
-  const g = await (await fetch(`http://${base}/api/guest`, { method: 'POST', body: '{}' })).json();
   const ws = new WebSocket(`ws://${base}/ws`);
   const LAG = 40; // ms each way
   const { map, world } = loadMap('neon');
@@ -29,7 +28,7 @@ test('client prediction stays in sync with the authoritative server under 80ms l
   const errors = [];
   let snaps = 0;
   await new Promise((resolve) => {
-    ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, token: g.token, room: 'neon-1' })));
+    ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, name: 'Predictor', room: 'neon-1' })));
     ws.on('message', (d) => setTimeout(() => {
       const m = JSON.parse(d.toString());
       if (m.t === 'welcome') {

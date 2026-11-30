@@ -40,7 +40,7 @@ Keep walls at least 0.5 m thick. Alleys 4-6 m wide are great for wall-run chains
 
 ## Cosmetics, titles and challenges
 
-All of these live in `shared/progression.js`:
+All of these live in `shared/progression.js` (guest profile handling is in `shared/profile.js`):
 - `SKINS`, `KILL_FX`, `COLORS`: add an entry with an unlock `level` (or `mastery` for skins). Kill effect visuals are in `Effects.killEffect`.
 - `TITLES`: `req: [statName, amount]`.
 - `MILESTONES` and the daily pool: `{ id, name, stat, n, xp }`. Stats are recorded with `room.stat(player, key, n)`.

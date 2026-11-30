@@ -20,13 +20,10 @@ const maxPlayers = parseInt(env.MAX_PLAYERS_PER_ROOM || '16', 10);
 export const config = {
   port: parseInt(env.PORT || '8080', 10),
   host: env.HOST || '0.0.0.0',
-  databasePath: env.DATABASE_PATH || './data/velocity.db',
   maxPlayers,
   rooms: parseRooms(env.ROOMS || MAP_IDS.join(','), maxPlayers),
   allowedOrigins: (env.ALLOWED_ORIGINS || '*').split(',').map((s) => s.trim()).filter(Boolean),
   staticDir: env.STATIC_DIR || './dist',
   serverName: env.SERVER_NAME || 'Velocity Arena',
-  adminToken: env.ADMIN_TOKEN || '',
-  trustProxy: env.TRUST_PROXY === '1' || !!env.FLY_APP_NAME,
-  region: env.FLY_REGION || env.REGION || 'local',
+  region: env.RENDER_REGION || env.REGION || 'local',
 };

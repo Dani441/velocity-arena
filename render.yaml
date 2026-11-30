@@ -1,0 +1,22 @@
+# Render Blueprint — free hosting for the game server.
+# In Render: New → Blueprint → pick this GitHub repo. Every push to main that
+# passes the GitHub Actions tests is deployed automatically.
+services:
+  - type: web
+    name: velocity-arena
+    runtime: node
+    plan: free
+    region: frankfurt # closest free region to the Gulf; others: oregon, ohio, virginia, singapore
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ROOMS
+        value: neon:12,foundry:12,skyreach:10
+      - key: SERVER_NAME
+        value: Velocity Arena
+      - key: REGION
+        value: Frankfurt

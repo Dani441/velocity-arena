@@ -5,7 +5,7 @@ import { loadMap } from '../../shared/maps/index.js';
 import { createPlayerSim, stepPlayerSim, deserializeSim } from '../../shared/sim.js';
 import { DT, BTN, INTERP_DELAY, EYE_OFFSET, MOVE } from '../../shared/constants.js';
 import { WEAPONS, WEAPON_IDS, ABILITIES, weaponStats, curStats } from '../../shared/weapons.js';
-import { COLORS } from '../../shared/progression.js';
+import { COLORS, levelInfo } from '../../shared/progression.js';
 import { buildWorld } from './render/world.js';
 import { ViewModel } from './render/viewmodel.js';
 import { PlayerModel, F } from './render/players.js';
@@ -14,7 +14,7 @@ import { Hud } from './hud.js';
 import { audio } from './audio.js';
 import { settings } from './settings.js';
 import { NetClient, LocalTransport } from './net.js';
-import { wsUrl, api } from './api.js';
+import { wsUrl } from './api.js';
 
 const PROJ_KINDS = ['rocket', 'grenade', 'bolt', 'knife', 'hook', 'smoke'];
 const tmp = new THREE.Vector3();
@@ -85,7 +85,7 @@ export class Game {
     this.net = this.mode === 'practice' ? new LocalTransport(this.mapId) : new NetClient();
     this.net.onMessage = (m) => this.onMessage(m);
     this.net.onClose = (reason) => this.disconnected(reason);
-    const welcome = await this.net.connect(wsUrl(), api.token(), this.roomId, this.profile);
+    const welcome = await this.net.connect(wsUrl(), this.profile, this.roomId);
     this.myId = welcome.id;
     this.salt = welcome.salt;
     this.roomName = this.mode === 'practice' ? 'PRACTICE RANGE' : `${welcome.room.mapName.toUpperCase()} · ${welcome.room.id}`;
@@ -332,7 +332,7 @@ export class Game {
 
   onBoard(b) {
     this.board = b.l.map(([id, kills, deaths, score, streak, ping]) => {
-      const info = id === this.myId ? { n: this.profile.name, lv: this.profile.level, ti: null } : this.players.get(id)?.info || {};
+      const info = id === this.myId ? { n: this.profile.name, lv: levelInfo(this.profile.xp).level, ti: null } : this.players.get(id)?.info || {};
       return { id, name: info.n || '?', kills, deaths, score, streak, ping, level: info.lv || 1, title: info.ti };
     }).sort((a, b2) => b2.score - a.score || b2.kills - a.kills);
     this.hud.miniBoard(this.board, this.myId);
@@ -461,9 +461,15 @@ export class Game {
         break;
       }
       case 'challenge': this.toast(`<b>Challenge complete</b><br>${e.n} · +${e.xp} XP`); audio.play('levelup'); break;
-      case 'levelup': this.toast(`<b>LEVEL UP</b> — you reached level ${e.l}`); this.hud.banner(`LEVEL ${e.l}`, 'NEW UNLOCKS MAY BE AVAILABLE'); audio.play('levelup'); this.profile.level = e.l; break;
+      case 'levelup': this.toast(`<b>LEVEL UP</b> — you reached level ${e.l}`); this.hud.banner(`LEVEL ${e.l}`, 'NEW UNLOCKS MAY BE AVAILABLE'); audio.play('levelup'); break;
       case 'hookedyou': this.hooked = true; this.hud.hooked(true); audio.play('hooked'); break;
       case 'kicked': this.disconnected(e.reason); break;
+      case 'profile': {
+        // server-validated progression; keep the local loadout/cosmetics the player just picked
+        this.profile = { ...e.p, loadout: this.profile.loadout, cosmetics: this.profile.cosmetics };
+        if (this.onProfile) this.onProfile(this.profile);
+        break;
+      }
       default: break;
     }
   }

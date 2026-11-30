@@ -3,11 +3,9 @@ import { Renderer } from './render/renderer.js';
 import { Input } from './input.js';
 import { Menu } from './ui/menu.js';
 import { Game } from './game.js';
-import { api } from './api.js';
+import { api, loadProfile, saveProfile } from './api.js';
 import { audio } from './audio.js';
 import { onSettings, settings } from './settings.js';
-import { DEFAULT_LOADOUT } from '../../shared/weapons.js';
-import { DEFAULT_COSMETICS } from '../../shared/progression.js';
 import { MAP_IDS } from '../../shared/maps/index.js';
 
 const canvas = document.getElementById('game');
@@ -34,19 +32,10 @@ const unlockAudio = () => audio.init();
 window.addEventListener('pointerdown', unlockAudio);
 window.addEventListener('keydown', unlockAudio);
 
-const offlineProfile = () => ({
-  id: 'offline', name: 'Player', registered: false, xp: 0, level: 1, into: 0, next: 600,
-  stats: {}, weaponKills: {}, daily: [], milestones: [], titles: ['rookie'],
-  cosmetics: { ...DEFAULT_COSMETICS }, loadout: readLocal('va_offline_loadout') || { ...DEFAULT_LOADOUT, attachments: {} },
-});
-
-function readLocal(key) { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
-function writeLocal(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* storage unavailable */ } }
-
 const controller = {
   resume() { uiRoot.innerHTML = ''; if (game) { game.paused = false; input.lock(); } },
   leave() { endGame(); },
-  setLoadout(l) { if (game) game.setLoadout(l); if (!state.online) writeLocal('va_offline_loadout', l); },
+  setLoadout(l) { if (game) game.setLoadout(l); },
   setCosmetics(c) { if (game) game.setCosmetics(c); },
 };
 
@@ -75,7 +64,11 @@ async function startGame(mode, roomId, mapId) {
   menu.hide();
   loading.textContent = 'CONNECTING';
   loading.classList.remove('hidden');
-  game = new Game({ renderer, input, hudRoot, profile: state.profile, mode, roomId: room, mapId, onExit: (reason) => endGame(reason) });
+  game = new Game({
+    renderer, input, hudRoot, profile: state.profile, mode, roomId: room, mapId,
+    onExit: (reason) => endGame(reason),
+    onProfile: (p) => { state.profile = p; saveProfile(p); },
+  });
   try {
     await game.start();
   } catch (e) {
@@ -94,7 +87,6 @@ function endGame(reason) {
   game = null;
   uiRoot.innerHTML = '';
   menu.show('home');
-  menu.refreshProfile();
   if (reason) toast(reason);
 }
 
@@ -107,11 +99,11 @@ function toast(msg) {
 }
 
 (async () => {
+  state.profile = loadProfile();
   try {
-    state.profile = await api.ensureSession();
+    state.rooms = await api.rooms();
     state.online = true;
   } catch {
-    state.profile = offlineProfile();
     state.online = false;
   }
   loading.classList.add('hidden');

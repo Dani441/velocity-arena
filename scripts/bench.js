@@ -1,15 +1,14 @@
 // Server load benchmark: N simulated connections sending varied inputs into one room.
 import { Room } from '../server/room.js';
-import { Accounts } from '../server/accounts.js';
-import { Database } from '../server/db.js';
+import { GuestProfiles, createProfile } from '../shared/profile.js';
 import { BTN } from '../shared/constants.js';
 
 const N = +(process.argv[2] || 16);
-const acc = new Accounts(new Database(':memory:'));
+const acc = new GuestProfiles();
 const room = new Room({ id: 'b', map: process.argv[3] || 'neon', maxPlayers: 32 }, acc);
 let bytes = 0;
 const players = [];
-for (let i = 0; i < N; i++) players.push(room.addPlayer((m) => { bytes += JSON.stringify(m).length; }, acc.createGuest('Bot' + i).profile));
+for (let i = 0; i < N; i++) players.push(room.addPlayer((m) => { bytes += JSON.stringify(m).length; }, createProfile('Load' + i)));
 const seqs = players.map(() => 0);
 const t0 = performance.now();
 const TICKS = 1200;
