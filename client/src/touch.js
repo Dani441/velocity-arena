@@ -7,14 +7,17 @@ const BUTTONS = [
   ['fire', 'FIRE', 'fire', 'b-fire', 'hold-look'],
   ['jump', 'JUMP', 'jump', 'b-jump', 'hold'],
   ['crouch', 'SLIDE', 'crouch', 'b-crouch', 'hold'],
-  ['grapple', 'HOOK', 'grapple', 'b-grapple', 'hold-look'],
+  ['grapple', 'GRAPPLE', 'grapple', 'b-grapple', 'hold-look'],
   ['dash', 'DASH', 'dash', 'b-dash', 'hold'],
   ['ab1', 'AB1', 'ability1', 'b-ab1', 'hold'],
   ['ab2', 'AB2', 'ability2', 'b-ab2', 'hold'],
   ['reload', 'R', 'reload', 'b-reload', 'hold'],
   ['ads', 'AIM', 'ads', 'b-ads', 'toggle'],
-  ['melee', 'MELEE', 'melee', 'b-melee', 'hold'],
 ];
+
+// A tap shorter than one game tick (or one slow frame) would otherwise be missed:
+// every press is held for at least this long.
+const MIN_PRESS_MS = 90;
 
 export class TouchControls {
   constructor(root, input) {
@@ -44,8 +47,18 @@ export class TouchControls {
     root.addEventListener('pointerup', (e) => this.up(e), opts);
     root.addEventListener('pointercancel', (e) => this.up(e), opts);
     root.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Stop the browser's double-tap zoom, pinch zoom and long-press selection on the controls.
+    // (pointer events above still fire; these only cancel the default gestures.)
+    const stop = (e) => { if (e.cancelable) e.preventDefault(); };
+    root.addEventListener('touchstart', stop, opts);
+    root.addEventListener('touchmove', stop, opts);
+    root.addEventListener('touchend', stop, opts);
+    root.addEventListener('dblclick', stop, opts);
+    for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, (e) => { if (this.visible) stop(e); }, opts);
+    document.addEventListener('dblclick', (e) => { if (this.visible) stop(e); }, opts);
     this.held = new Map(); // pointerId -> button def
     this.slotNames = '';
+    this.adsKind = 'toggle';
   }
 
   show(on) {
@@ -73,7 +86,8 @@ export class TouchControls {
     if (t && t.dataset.slot !== undefined) { this.input.touchSlot = +t.dataset.slot; return; }
     if (t && t.dataset.id) {
       const def = BUTTONS.find((b) => b[0] === t.dataset.id);
-      const [, , action, , kind] = def;
+      const [, , action] = def;
+      const kind = def[0] === 'ads' ? this.adsKind : def[4];
       if (kind === 'toggle') {
         if (this.input.touchHeld.has(action)) { this.input.touchHeld.delete(action); t.classList.remove('on'); }
         else { this.input.touchHeld.add(action); t.classList.add('on'); }
@@ -82,7 +96,7 @@ export class TouchControls {
       this.input.touchHeld.add(action);
       this.input.touchPressed.add(action);
       t.classList.add('on');
-      this.held.set(e.pointerId, { def, el: t, x: e.clientX, y: e.clientY });
+      this.held.set(e.pointerId, { def, el: t, x: e.clientX, y: e.clientY, t: performance.now(), kind });
       return;
     }
     if (e.clientX < window.innerWidth * 0.4 && !this.stick) {
@@ -124,7 +138,7 @@ export class TouchControls {
       return;
     }
     const h = this.held.get(e.pointerId);
-    if (h && h.def[4] === 'hold-look') {
+    if (h && (h.kind === 'hold-look')) {
       // fire / hook buttons double as look pads: drag while holding to aim
       e.preventDefault();
       this.input.tdx += e.clientX - h.x; this.input.tdy += e.clientY - h.y;
@@ -142,7 +156,13 @@ export class TouchControls {
     const h = this.held.get(e.pointerId);
     if (h) {
       this.held.delete(e.pointerId);
-      if (![...this.held.values()].some((o) => o.def[2] === h.def[2])) { this.input.touchHeld.delete(h.def[2]); h.el.classList.remove('on'); }
+      const release = () => {
+        if ([...this.held.values()].some((o) => o.def[2] === h.def[2])) return;
+        this.input.touchHeld.delete(h.def[2]);
+        h.el.classList.remove('on');
+      };
+      const age = performance.now() - h.t;
+      if (age < MIN_PRESS_MS) setTimeout(release, MIN_PRESS_MS - age); else release();
     }
   }
 
@@ -165,6 +185,18 @@ export class TouchControls {
       this.slotNames = slotsKey;
       this.el.slots.innerHTML = f.slots.map((id, i) => `<div data-slot="${i}" class="${i === f.cur ? 'on' : ''}">${(WEAPONS[id]?.cls || '').toUpperCase()}</div>`).join('');
     }
-    if (!f.ads && this.input.touchHeld.has('ads') && f.melee) { this.input.touchHeld.delete('ads'); this.el.btns.ads.classList.remove('on'); }
+    // AIM button adapts to the weapon: scope for the AWP, enemy hook for the Grapple Knife
+    const adsLabel = f.grappleKnife ? 'HOOK ENEMY' : f.scope ? 'SCOPE' : 'AIM';
+    const adsKind = f.grappleKnife ? 'hold-look' : 'toggle';
+    if (adsLabel !== this.adsLabel) {
+      this.adsLabel = adsLabel;
+      this.adsKind = adsKind;
+      this.el.btns.ads.firstChild.textContent = adsLabel;
+      this.el.btns.ads.classList.toggle('hookbtn', !!f.grappleKnife);
+      this.input.touchHeld.delete('ads');
+      this.el.btns.ads.classList.remove('on');
+    }
+    cd('ads', f.grappleKnife ? f.hookCd : 0, f.hookMax || 1);
+    this.el.btns.reload.classList.toggle('hidden', !f.hasMag);
   }
 }

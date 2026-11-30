@@ -2,7 +2,7 @@
 // Changing anything here changes the simulation on both sides — keep them in sync
 // by deploying client and server together (the Docker image does this).
 
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 export const TICK_RATE = 60;
 export const DT = 1 / TICK_RATE;

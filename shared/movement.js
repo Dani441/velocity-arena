@@ -20,6 +20,7 @@ export function createMoveState(x = 0, y = 0, z = 0, yaw = 0) {
     jumpBuffer: 0,
     dashCharges: MOVE.dashCharges,
     dashRecharge: 0,
+    dashCd: 0,
     wall: 0,
     wallN: [0, 0],
     wallTime: 0,
@@ -159,6 +160,7 @@ export function stepMovement(s, inp, world, map, dt, ev) {
   s.pitch = Math.max(-1.55, Math.min(1.55, inp.pitch));
 
   s.slideBoostCd -= dt;
+  s.dashCd = (s.dashCd || 0) - dt;
   s.g.cd -= dt;
   s.lastWallT += dt;
   s.padCd -= dt;
@@ -426,12 +428,14 @@ export function stepMovement(s, inp, world, map, dt, ev) {
   }
 
   // ---- Air dash ----
-  if ((pressed & BTN.DASH) && !s.onGround && s.dashCharges > 0) {
+  if ((pressed & BTN.DASH) && s.dashCharges > 0 && s.dashCd <= 0) {
     let dx = wl > 0 ? wx : fx, dz = wl > 0 ? wz : fz;
     const sp = Math.hypot(vel[0], vel[2]);
     const ns = Math.max(sp, MOVE.dashSpeed * boost);
     vel[0] = dx * ns; vel[2] = dz * ns;
-    vel[1] = Math.max(vel[1], MOVE.dashUp);
+    vel[1] = Math.max(vel[1], s.onGround ? 3.2 : MOVE.dashUp);
+    if (s.onGround) { s.onGround = false; s.sliding = false; }
+    s.dashCd = 0.45;
     s.dashCharges--;
     s.dashRecharge = 0;
     if (s.wall) endWallRun(s);
@@ -570,7 +574,7 @@ export function serializeMove(s) {
     s.jumpWallN[0], s.jumpWallN[1], r(s.climbLeft), s.climbing ? 1 : 0, r(s.mantleT), r(s.mantleDur),
     s.mantleFrom.map(r), s.mantleTo.map(r), r(s.mantleSpeed),
     s.g.s, s.g.hp.map(r), s.g.hd.map(r), s.g.pt.map(r), r(s.g.len), r(s.g.t), r(s.g.cd),
-    s.btn, r(s.boostT), r(s.padCd), r(s.airTime), s.crouching ? 1 : 0, r(s.yaw), r(s.pitch),
+    s.btn, r(s.boostT), r(s.padCd), r(s.airTime), s.crouching ? 1 : 0, r(s.yaw), r(s.pitch), r(s.dashCd),
   ];
 }
 
@@ -586,6 +590,7 @@ export function deserializeMove(s, a) {
   s.g.s = a[i++]; s.g.hp = a[i++].slice(); s.g.hd = a[i++].slice(); s.g.pt = a[i++].slice(); s.g.len = a[i++]; s.g.t = a[i++]; s.g.cd = a[i++];
   s.btn = a[i++]; s.boostT = a[i++]; s.padCd = a[i++]; s.airTime = a[i++]; s.crouching = !!a[i++];
   if (a.length > i) { s.yaw = a[i++]; s.pitch = a[i++]; }
+  s.dashCd = a.length > i ? a[i++] : 0;
 }
 
 export { MAX_HEALTH };

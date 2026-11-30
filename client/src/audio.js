@@ -3,22 +3,10 @@
 import { settings } from './settings.js';
 
 const WEAPON_SOUNDS = {
-  vx9: [{ n: 'bp', f: 2600, d: 0.05, g: 0.5 }, { n: 'lp', f: 1100, d: 0.14, g: 0.7 }, { s: 'sine', f: 130, f1: 45, d: 0.09, g: 0.8 }, { s: 'square', f: 900, f1: 420, d: 0.035, g: 0.08 }],
-  hornet: [{ n: 'bp', f: 3400, d: 0.035, g: 0.5 }, { n: 'lp', f: 1500, d: 0.08, g: 0.5 }, { s: 'sine', f: 170, f1: 70, d: 0.05, g: 0.6 }],
-  breacher: [{ n: 'hp', f: 2500, d: 0.06, g: 0.6 }, { n: 'lp', f: 700, d: 0.38, g: 1.2 }, { s: 'sine', f: 95, f1: 32, d: 0.22, g: 1.2 }],
-  longbow: [{ n: 'hp', f: 4200, d: 0.09, g: 0.8 }, { n: 'lp', f: 650, d: 0.7, g: 1.1 }, { s: 'sine', f: 75, f1: 28, d: 0.4, g: 1.3 }, { s: 'sawtooth', f: 2400, f1: 300, d: 0.12, g: 0.06 }],
-  trilance: [{ n: 'bp', f: 3000, d: 0.045, g: 0.5 }, { n: 'lp', f: 1300, d: 0.12, g: 0.6 }, { s: 'sine', f: 150, f1: 55, d: 0.08, g: 0.7 }, { s: 'triangle', f: 1400, f1: 700, d: 0.05, g: 0.15 }],
-  juggernaut: [{ n: 'bp', f: 2000, d: 0.05, g: 0.5 }, { n: 'lp', f: 650, d: 0.16, g: 0.9 }, { s: 'sine', f: 105, f1: 38, d: 0.11, g: 0.9 }],
-  arclancer: [{ s: 'sawtooth', f: 2200, f1: 180, d: 0.3, g: 0.22 }, { n: 'bp', f: 5200, d: 0.12, g: 0.5 }, { s: 'sine', f: 70, f1: 30, d: 0.3, g: 0.9 }, { s: 'square', f: 3300, f1: 600, d: 0.08, g: 0.06 }],
-  prism: [{ s: 'square', f: 1150, f1: 1080, d: 0.04, g: 0.05, j: 120 }, { n: 'bp', f: 6000, d: 0.03, g: 0.08 }],
-  p17: [{ n: 'bp', f: 2900, d: 0.04, g: 0.5 }, { n: 'lp', f: 1400, d: 0.09, g: 0.5 }, { s: 'sine', f: 190, f1: 80, d: 0.05, g: 0.6 }],
-  widow: [{ n: 'hp', f: 3000, d: 0.05, g: 0.6 }, { n: 'lp', f: 1000, d: 0.3, g: 1.0 }, { s: 'sine', f: 110, f1: 38, d: 0.18, g: 1.1 }],
-  viper: [{ n: 'bp', f: 3600, d: 0.03, g: 0.45 }, { n: 'lp', f: 1800, d: 0.06, g: 0.4 }, { s: 'sine', f: 210, f1: 90, d: 0.04, g: 0.45 }],
-  thunder: [{ n: 'hp', f: 2600, d: 0.06, g: 0.7 }, { n: 'lp', f: 520, d: 0.5, g: 1.3 }, { s: 'sine', f: 62, f1: 24, d: 0.34, g: 1.4 }],
-  havoc: [{ n: 'bpsweep', f: 350, f1: 1600, d: 0.45, g: 0.7 }, { s: 'sine', f: 120, f1: 50, d: 0.2, g: 0.9 }],
-  bouncer: [{ s: 'sine', f: 220, f1: 60, d: 0.16, g: 1.0 }, { n: 'lp', f: 900, d: 0.12, g: 0.5 }],
-  detonator: [{ s: 'triangle', f: 620, f1: 260, d: 0.14, g: 0.5 }, { n: 'hp', f: 3000, d: 0.04, g: 0.3 }],
-  hookblade: [{ s: 'sawtooth', f: 280, f1: 1600, d: 0.18, g: 0.18 }, { n: 'bp', f: 4000, d: 0.05, g: 0.4 }],
+  ak47: [{ n: 'hp', f: 2400, d: 0.06, g: 0.6 }, { n: 'lp', f: 950, d: 0.18, g: 0.9 }, { s: 'sine', f: 120, f1: 40, d: 0.11, g: 0.9 }, { n: 'bp', f: 600, d: 0.12, g: 0.3 }],
+  awp: [{ n: 'hp', f: 4200, d: 0.1, g: 0.9 }, { n: 'lp', f: 600, d: 0.8, g: 1.2 }, { s: 'sine', f: 70, f1: 25, d: 0.45, g: 1.4 }, { s: 'sawtooth', f: 2400, f1: 300, d: 0.12, g: 0.06 }],
+  deagle: [{ n: 'hp', f: 3000, d: 0.06, g: 0.7 }, { n: 'lp', f: 800, d: 0.32, g: 1.1 }, { s: 'sine', f: 95, f1: 32, d: 0.2, g: 1.2 }],
+  gknife: [{ n: 'bpsweep', f: 700, f1: 2600, d: 0.16, g: 0.45 }],
 };
 
 const RECIPES = {
@@ -35,6 +23,7 @@ const RECIPES = {
   gfire: [{ s: 'sawtooth', f: 400, f1: 2200, d: 0.12, g: 0.15 }, { n: 'hp', f: 5000, d: 0.04, g: 0.3 }],
   gattach: [{ s: 'square', f: 1500, f1: 1300, d: 0.035, g: 0.2 }, { n: 'bp', f: 3200, d: 0.07, g: 0.5 }, { s: 'sine', f: 180, f1: 80, d: 0.08, g: 0.4 }],
   grelease: [{ n: 'bpsweep', f: 1600, f1: 500, d: 0.12, g: 0.2 }],
+  hookfire: [{ s: 'sawtooth', f: 300, f1: 1800, d: 0.16, g: 0.18 }, { n: 'bp', f: 4200, d: 0.05, g: 0.4 }],
   gmiss: [{ s: 'square', f: 600, f1: 300, d: 0.06, g: 0.08 }],
   mantle: [{ n: 'lp', f: 700, d: 0.12, g: 0.35 }, { n: 'bp', f: 1800, d: 0.06, g: 0.15 }],
   vault: [{ n: 'lp', f: 800, d: 0.1, g: 0.3 }, { n: 'bpsweep', f: 800, f1: 1800, d: 0.12, g: 0.2 }],
@@ -191,7 +180,7 @@ export class AudioEngine {
 
   weapon(wid, pos, gain = 1) {
     if (!this.ctx || this.ctx.state !== 'running') return;
-    const recipe = WEAPON_SOUNDS[wid] || WEAPON_SOUNDS.vx9;
+    const recipe = WEAPON_SOUNDS[wid] || WEAPON_SOUNDS.ak47;
     const out = this.dest(pos, gain * (pos ? 1.6 : 0.85));
     const t = this.ctx.currentTime;
     for (const L of recipe) this.layer(out, L, t);

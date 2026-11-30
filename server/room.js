@@ -632,7 +632,9 @@ export class Room {
     if (!a || !a.alive || !v.alive) return;
     if (v.shieldT > 0) { this.events.push({ k: 'hookbreak', id: a.pid, why: 'shield' }); return; }
     if (v.hook && v.hook.target === a.pid) this.breakHook(v, 'clash');
-    a.hook = { state: 'pull', target: v.pid, t: 0, dmg: 0, def: pr.def };
+    a.hook = { state: 'pull', target: v.pid, t: 0, dmg: 0, def: pr.def, wid: pr.wid };
+    // the enemy hook overrides any wall grapple that was flying alongside it
+    if (a.sim.m.g.s !== 0) { a.sim.m.g.s = 0; a.sim.m.g.cd = 0.3; }
     v.pulledBy = a.pid;
     this.events.push({ k: 'hooked', a: a.pid, v: v.pid });
     v.events.push({ k: 'hookedyou', by: a.pid });
@@ -658,7 +660,7 @@ export class Room {
         this.breakHook(a, null);
         am.vel[0] *= 0.25; am.vel[1] = Math.max(am.vel[1] * 0.25, 2); am.vel[2] *= 0.25;
         this.events.push({ k: 'execute', a: a.pid, v: v.pid });
-        this.damage(v, a, 999, { wid: 'hookblade', head: false, kind: 'execute', dist });
+        this.damage(v, a, 999, { wid: h.wid || 'gknife', head: false, kind: 'execute', dist });
         continue;
       }
       if (h.t > h.def.pullTime) { this.breakHook(a, 'timeout'); continue; }

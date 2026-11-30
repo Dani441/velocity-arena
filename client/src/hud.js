@@ -89,6 +89,7 @@ export class Hud {
       const melee = st.type === 'melee';
       this.set('mag', e.mag, melee ? '∞' : String(w.ammo));
       this.set('max', e.max, melee ? '' : String(w.mag));
+      e.max.parentElement.style.display = melee ? 'none' : '';
       e.ammo.classList.toggle('low', !melee && w.ammo <= Math.ceil(w.mag * 0.25));
       const reloading = w.reload > 0;
       e.reloadTxt.classList.toggle('hidden', !reloading);

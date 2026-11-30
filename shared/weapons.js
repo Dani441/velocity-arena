@@ -9,136 +9,40 @@ import { lookDir } from './movement.js';
 const rpm = (n) => 60 / n;
 
 export const WEAPONS = {
-  // ---------------- PRIMARY ----------------
-  vx9: {
-    name: 'VX-9 Pulse Rifle', slot: 'primary', cls: 'Assault Rifle', type: 'hitscan', fire: 'auto',
-    damage: 21, head: 1.55, interval: rpm(620), mag: 30, reload: 1.9, pellets: 1,
-    spread: 0.024, adsSpread: 0.004, moveSpread: 0.018, airSpread: 0.03, bloom: 0.004, bloomMax: 0.02,
-    falloff: [28, 60, 0.7], recoil: [0.011, 0.004], adsZoom: 1.4, adsTime: 0.2, moveMul: 1.0, equip: 0.38,
-    tracer: 0x7ff3ff,
+  // ---------------- PRIMARY (pick one) ----------------
+  ak47: {
+    name: 'AK-47', slot: 'primary', cls: 'Assault Rifle', type: 'hitscan', fire: 'auto',
+    damage: 27, head: 2.2, interval: rpm(600), mag: 30, reload: 2.4, pellets: 1,
+    spread: 0.03, adsSpread: 0.006, moveSpread: 0.03, airSpread: 0.045, bloom: 0.005, bloomMax: 0.03,
+    falloff: [30, 70, 0.75], recoil: [0.016, 0.008], adsZoom: 1.35, adsTime: 0.2, moveMul: 0.97, equip: 0.4,
+    tracer: 0xffb347,
   },
-  hornet: {
-    name: 'Hornet SMG', slot: 'primary', cls: 'SMG', type: 'hitscan', fire: 'auto',
-    damage: 15, head: 1.4, interval: rpm(920), mag: 32, reload: 1.55, pellets: 1,
-    spread: 0.032, adsSpread: 0.013, moveSpread: 0.008, airSpread: 0.012, bloom: 0.003, bloomMax: 0.02,
-    falloff: [12, 32, 0.55], recoil: [0.007, 0.006], adsZoom: 1.2, adsTime: 0.14, moveMul: 1.08, equip: 0.28,
-    tracer: 0xffe066,
-  },
-  breacher: {
-    name: 'Breacher 12', slot: 'primary', cls: 'Shotgun', type: 'hitscan', fire: 'semi',
-    damage: 11, head: 1.3, interval: 0.72, mag: 6, reload: 2.2, pellets: 10,
-    spread: 0.08, adsSpread: 0.06, moveSpread: 0, airSpread: 0, bloom: 0, bloomMax: 0,
-    falloff: [7, 22, 0.25], recoil: [0.06, 0.012], adsZoom: 1.15, adsTime: 0.18, moveMul: 1.03, equip: 0.4,
-    tracer: 0xffaa55,
-  },
-  longbow: {
-    name: 'Longbow .50', slot: 'primary', cls: 'Sniper Rifle', type: 'hitscan', fire: 'semi',
-    damage: 92, head: 2.0, interval: 1.25, mag: 5, reload: 2.5, pellets: 1,
-    spread: 0.07, adsSpread: 0.0, moveSpread: 0.02, airSpread: 0.04, bloom: 0, bloomMax: 0,
-    falloff: null, recoil: [0.09, 0.01], adsZoom: 4, adsTime: 0.28, moveMul: 0.94, equip: 0.5, scope: true,
+  awp: {
+    name: 'AWP', slot: 'primary', cls: 'Sniper Rifle', type: 'hitscan', fire: 'semi',
+    damage: 115, head: 1.5, interval: 1.45, mag: 5, reload: 3.0, pellets: 1,
+    spread: 0.09, adsSpread: 0.0, moveSpread: 0.05, airSpread: 0.12, bloom: 0, bloomMax: 0,
+    falloff: null, recoil: [0.1, 0.01], adsZoom: 4, adsTime: 0.3, moveMul: 0.85, equip: 0.6, scope: true,
     tracer: 0xff4d6d,
-  },
-  trilance: {
-    name: 'Tri-Lance', slot: 'primary', cls: 'Burst Rifle', type: 'hitscan', fire: 'burst',
-    damage: 27, head: 1.6, interval: 0.34, burst: 3, burstInterval: 0.058, mag: 24, reload: 2.0, pellets: 1,
-    spread: 0.016, adsSpread: 0.003, moveSpread: 0.015, airSpread: 0.025, bloom: 0.002, bloomMax: 0.008,
-    falloff: [32, 64, 0.72], recoil: [0.012, 0.003], adsZoom: 1.6, adsTime: 0.22, moveMul: 0.99, equip: 0.4,
-    tracer: 0xb388ff,
-  },
-  juggernaut: {
-    name: 'Juggernaut LMG', slot: 'primary', cls: 'Heavy MG', type: 'hitscan', fire: 'auto',
-    damage: 19, head: 1.4, interval: rpm(760), mag: 75, reload: 3.3, pellets: 1, spinup: 0.9,
-    spread: 0.03, adsSpread: 0.009, moveSpread: 0.02, airSpread: 0.03, bloom: 0.002, bloomMax: 0.015,
-    falloff: [26, 55, 0.7], recoil: [0.008, 0.006], adsZoom: 1.3, adsTime: 0.3, moveMul: 0.88, equip: 0.6,
-    tracer: 0xff8c42,
-  },
-  arclancer: {
-    name: 'Arc Lancer', slot: 'primary', cls: 'Energy Rifle', type: 'charge', fire: 'charge',
-    damage: 40, chargeDamage: 75, chargeTime: 0.8, head: 1.5, interval: 0.3, mag: 8, reload: 2.1, pellets: 1, pierce: true,
-    spread: 0.012, adsSpread: 0.0, moveSpread: 0.01, airSpread: 0.01, bloom: 0, bloomMax: 0,
-    falloff: null, recoil: [0.05, 0.01], adsZoom: 1.8, adsTime: 0.22, moveMul: 0.97, equip: 0.45,
-    tracer: 0x5cf2ff, beam: true,
-  },
-  prism: {
-    name: 'Prism Beam', slot: 'primary', cls: 'Experimental', type: 'hitscan', fire: 'auto',
-    damage: 7, rampDamage: 9, rampTime: 1.2, head: 1.25, interval: 0.05, mag: 100, reload: 2.4, pellets: 1,
-    spread: 0.004, adsSpread: 0.002, moveSpread: 0.004, airSpread: 0.004, bloom: 0, bloomMax: 0,
-    falloff: [20, 34, 0.0], recoil: [0.0015, 0.0015], adsZoom: 1.25, adsTime: 0.2, moveMul: 0.96, equip: 0.45,
-    tracer: 0xff5cf0, beam: true, continuous: true,
   },
 
   // ---------------- SECONDARY ----------------
-  p17: {
-    name: 'P-17 Sidearm', slot: 'secondary', cls: 'Pistol', type: 'hitscan', fire: 'semi',
-    damage: 24, head: 1.6, interval: 0.14, mag: 14, reload: 1.25, pellets: 1,
-    spread: 0.016, adsSpread: 0.005, moveSpread: 0.006, airSpread: 0.01, bloom: 0.004, bloomMax: 0.012,
-    falloff: [20, 40, 0.65], recoil: [0.025, 0.006], adsZoom: 1.25, adsTime: 0.12, moveMul: 1.08, equip: 0.22,
-    tracer: 0xffffff,
-  },
-  widow: {
-    name: 'Widowmaker', slot: 'secondary', cls: 'Revolver', type: 'hitscan', fire: 'semi',
-    damage: 48, head: 1.75, interval: 0.46, mag: 6, reload: 2.0, pellets: 1,
-    spread: 0.013, adsSpread: 0.002, moveSpread: 0.01, airSpread: 0.012, bloom: 0, bloomMax: 0,
-    falloff: [30, 55, 0.7], recoil: [0.07, 0.012], adsZoom: 1.35, adsTime: 0.15, moveMul: 1.06, equip: 0.28,
-    tracer: 0xffd166,
-  },
-  viper: {
-    name: 'Viper MP', slot: 'secondary', cls: 'Machine Pistol', type: 'hitscan', fire: 'auto',
-    damage: 11, head: 1.4, interval: 0.058, mag: 22, reload: 1.35, pellets: 1,
-    spread: 0.04, adsSpread: 0.02, moveSpread: 0.004, airSpread: 0.008, bloom: 0.003, bloomMax: 0.02,
-    falloff: [10, 25, 0.5], recoil: [0.006, 0.008], adsZoom: 1.15, adsTime: 0.12, moveMul: 1.1, equip: 0.2,
-    tracer: 0x9cff57,
-  },
-  thunder: {
-    name: 'Thunder .70', slot: 'secondary', cls: 'Hand Cannon', type: 'hitscan', fire: 'semi',
-    damage: 68, head: 1.6, interval: 0.72, mag: 5, reload: 2.3, pellets: 1,
-    spread: 0.02, adsSpread: 0.004, moveSpread: 0.012, airSpread: 0.02, bloom: 0, bloomMax: 0,
-    falloff: [20, 42, 0.6], recoil: [0.13, 0.02], adsZoom: 1.3, adsTime: 0.18, moveMul: 1.03, equip: 0.35,
-    tracer: 0xff6b35,
+  deagle: {
+    name: 'Desert Eagle', slot: 'secondary', cls: 'Pistol', type: 'hitscan', fire: 'semi',
+    damage: 52, head: 2.0, interval: 0.35, mag: 7, reload: 2.1, pellets: 1,
+    spread: 0.02, adsSpread: 0.004, moveSpread: 0.04, airSpread: 0.05, bloom: 0.01, bloomMax: 0.03,
+    falloff: [25, 50, 0.7], recoil: [0.09, 0.02], adsZoom: 1.3, adsTime: 0.15, moveMul: 1.05, equip: 0.3,
+    tracer: 0xffe066,
   },
 
-  // ---------------- MELEE ----------------
-  knife: {
-    name: 'Combat Knife', slot: 'melee', cls: 'Knife', type: 'melee', fire: 'semi',
-    damage: 100, interval: 0.45, range: 2.8, arc: 0.82, moveMul: 1.12, equip: 0.18,
-  },
-  dagger: {
-    name: 'Tactical Dagger', slot: 'melee', cls: 'Dagger', type: 'melee', fire: 'auto',
-    damage: 55, interval: 0.27, range: 2.5, arc: 0.85, moveMul: 1.16, equip: 0.15,
-  },
-  katana: {
-    name: 'Vortex Katana', slot: 'melee', cls: 'Sword', type: 'melee', fire: 'semi',
-    damage: 100, interval: 0.62, range: 3.7, arc: 0.6, moveMul: 1.08, equip: 0.3,
-  },
-  gauntlet: {
-    name: 'Kinetic Gauntlet', slot: 'melee', cls: 'Special Melee', type: 'melee', fire: 'semi',
-    damage: 70, interval: 0.75, range: 3.1, arc: 0.75, moveMul: 1.06, equip: 0.3, lunge: 11, knock: 16,
-  },
-
-  // ---------------- SPECIAL ----------------
-  havoc: {
-    name: 'Havoc RL', slot: 'special', cls: 'Rocket Launcher', type: 'projectile', fire: 'semi',
-    interval: 0.85, mag: 2, reload: 2.5, equip: 0.5, moveMul: 0.95, adsZoom: 1.2, adsTime: 0.25, recoil: [0.05, 0.01],
-    spread: 0, adsSpread: 0, moveSpread: 0, airSpread: 0, bloom: 0, bloomMax: 0,
-    proj: { speed: 38, gravity: 0, radius: 4.4, damage: 100, direct: 25, minMult: 0.3, self: 0.35, knock: 13, life: 4, kind: 'rocket' },
-  },
-  bouncer: {
-    name: 'Bouncer GL', slot: 'special', cls: 'Grenade Launcher', type: 'projectile', fire: 'semi',
-    interval: 0.55, mag: 4, reload: 2.8, equip: 0.45, moveMul: 0.97, adsZoom: 1.2, adsTime: 0.25, recoil: [0.04, 0.01],
-    spread: 0, adsSpread: 0, moveSpread: 0, airSpread: 0, bloom: 0, bloomMax: 0,
-    proj: { speed: 27, gravity: 20, radius: 3.8, damage: 90, direct: 0, minMult: 0.3, self: 0.35, knock: 10, life: 1.5, bounce: 0.55, kind: 'grenade' },
-  },
-  detonator: {
-    name: 'Detonator Bolt', slot: 'special', cls: 'Explosive Crossbow', type: 'projectile', fire: 'semi',
-    interval: 0.5, mag: 1, reload: 1.35, equip: 0.4, moveMul: 1.0, adsZoom: 1.6, adsTime: 0.2, recoil: [0.03, 0.005],
-    spread: 0, adsSpread: 0, moveSpread: 0, airSpread: 0, bloom: 0, bloomMax: 0,
-    proj: { speed: 75, gravity: 7, radius: 3.4, damage: 70, direct: 50, headMult: 2, minMult: 0.35, self: 0.3, knock: 9, life: 5, stick: 0.85, kind: 'bolt' },
-  },
-  hookblade: {
-    name: 'Hookblade', slot: 'special', cls: 'Grapple Knife', type: 'hook', fire: 'semi',
-    interval: 0.5, mag: 1, reload: 4.5, equip: 0.3, moveMul: 1.1, recoil: [0.02, 0.0],
-    spread: 0, adsSpread: 0, moveSpread: 0, airSpread: 0, bloom: 0, bloomMax: 0,
-    hook: { speed: 95, range: 32, pullTime: 1.6, killRange: 2.6, breakDamage: 35 },
+  // ---------------- GRAPPLE KNIFE ----------------
+  // A grapple gun in one hand, a blade in the other. Fire slashes; Aim fires the
+  // hook: it latches onto walls (movement) or onto enemies, yanking you in for a
+  // close-quarters execution. Built for movement + knife fights.
+  gknife: {
+    name: 'Grapple Knife', slot: 'melee', cls: 'Grapple Knife', type: 'melee', fire: 'semi',
+    damage: 75, interval: 0.42, range: 3.0, arc: 0.78, moveMul: 1.15, equip: 0.2, lunge: 9,
+    grappleOnAds: true,
+    hook: { speed: 110, range: 40, pullTime: 1.4, killRange: 2.6, breakDamage: 40, cooldown: 3 },
   },
 };
 
@@ -159,7 +63,7 @@ export function weaponStats(id, att) {
   const key = id + ':' + (att || '');
   let s = statCache.get(key);
   if (s) return s;
-  const base = WEAPONS[id] || WEAPONS.vx9;
+  const base = WEAPONS[id] || WEAPONS.ak47;
   s = { ...base };
   if (att && canAttach(base, att)) {
     if (att === 'extmag') { s.mag = Math.round(base.mag * 1.4); s.reload = base.reload * 1.12; }
@@ -177,10 +81,10 @@ export function canAttach(def, att) {
   return !!ATTACHMENTS[att] && (def.type === 'hitscan' || def.type === 'charge');
 }
 
-export const SLOT_ORDER = ['primary', 'secondary', 'melee', 'special'];
+export const SLOT_ORDER = ['primary', 'secondary', 'melee'];
 
 export const DEFAULT_LOADOUT = {
-  primary: 'vx9', secondary: 'p17', melee: 'knife', special: 'hookblade',
+  primary: 'ak47', secondary: 'deagle', melee: 'gknife',
   abilities: ['stim', 'blink'],
   attachments: {},
 };
@@ -228,7 +132,7 @@ export function createWeaponState(loadout) {
     ammo: slots.map((id, i) => weaponStats(id, atts[i]).mag || 0),
     cur: 0, prev: 1,
     cd: 0, reload: 0, switchT: slots[0] ? weaponStats(slots[0]).equip : 0,
-    burst: 0, burstT: 0, charge: 0, ads: 0, bloom: 0, held: 0, melee: 0, btn: 0,
+    burst: 0, burstT: 0, charge: 0, ads: 0, bloom: 0, held: 0, melee: 0, btn: 0, hookCd: 0,
     ab: [l.abilities[0], l.abilities[1]], abCd: [0, 0],
     shield: 0,
   };
@@ -252,13 +156,14 @@ export function stepWeapon(w, m, inp, dt, seed, out, ev) {
   const pressed = b & ~w.btn;
   w.btn = b;
   w.cd -= dt; w.melee -= dt; w.burstT -= dt;
+  if (w.hookCd > 0) w.hookCd -= dt;
   if (w.switchT > 0) w.switchT -= dt;
   for (let i = 0; i < 2; i++) if (w.abCd[i] > 0) w.abCd[i] -= dt;
   w.bloom = Math.max(0, w.bloom - dt * 0.08);
 
   // Weapon switch
   const want = inp.slot | 0;
-  if (want >= 0 && want < 4 && want !== w.cur && w.slots[want]) {
+  if (want >= 0 && want < w.slots.length && want !== w.cur && w.slots[want]) {
     w.prev = w.cur;
     w.cur = want;
     w.switchT = curStats(w).equip;
@@ -280,6 +185,13 @@ export function stepWeapon(w, m, inp, dt, seed, out, ev) {
   m.moveMul = (st.moveMul || 1) * (1 - 0.25 * w.ads);
 
   if ((pressed & BTN.RELOAD) && st.mag) { if (startReload(w, st)) ev.push('reload'); }
+
+  // Grapple Knife: Aim fires the enemy hook (the world grapple is handled by movement)
+  if (st.grappleOnAds && (pressed & BTN.ADS) && w.hookCd <= 0 && w.switchT <= 0) {
+    w.hookCd = st.hook.cooldown;
+    out.shots.push({ wid: w.slots[w.cur], kind: 'hook', dirs: [lookDir(m.yaw, m.pitch)] });
+    ev.push('hookfire');
+  }
 
   // Abilities
   for (let i = 0; i < 2; i++) {
@@ -431,7 +343,7 @@ export function applyBlink(m, world, playerBlocked) {
 
 export function serializeWeapon(w) {
   const r = (v) => Math.round(v * 1000) / 1000;
-  return [w.cur, w.prev, w.ammo.slice(), r(w.cd), r(w.reload), r(w.switchT), w.burst, r(w.burstT), r(w.charge), r(w.ads), r(w.bloom), r(w.held), r(w.melee), w.btn, w.abCd.map(r), w.slots.slice(), w.atts.slice(), w.ab.slice()];
+  return [w.cur, w.prev, w.ammo.slice(), r(w.cd), r(w.reload), r(w.switchT), w.burst, r(w.burstT), r(w.charge), r(w.ads), r(w.bloom), r(w.held), r(w.melee), w.btn, w.abCd.map(r), w.slots.slice(), w.atts.slice(), w.ab.slice(), r(w.hookCd)];
 }
 
 export function deserializeWeapon(w, a) {
@@ -440,4 +352,5 @@ export function deserializeWeapon(w, a) {
   w.cd = a[3]; w.reload = a[4]; w.switchT = a[5]; w.burst = a[6]; w.burstT = a[7]; w.charge = a[8]; w.ads = a[9];
   w.bloom = a[10]; w.held = a[11]; w.melee = a[12]; w.btn = a[13]; w.abCd = a[14].slice();
   if (a[15]) { w.slots = a[15].slice(); w.atts = a[16].slice(); w.ab = a[17].slice(); }
+  w.hookCd = a[18] || 0;
 }

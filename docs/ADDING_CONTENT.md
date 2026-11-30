@@ -11,7 +11,7 @@ Content is data-driven. You can add weapons, maps, abilities and cosmetics witho
    - `charge` (hold to charge, release to fire): `chargeTime`, `chargeDamage`.
    - `projectile`: a `proj` block with `speed`, `gravity`, `radius`, `damage`, `direct`, `bounce`, `stick`, `self` (self-damage multiplier) and `knock`. Set `kind` to `rocket`, `grenade` or `bolt` for visuals.
    - `melee`: `range`, `arc` (cosine of the half-angle), `lunge`, `knock`.
-   - `hook`: see `hookblade`.
+   - Grapple-knife style: a `melee` weapon with `grappleOnAds: true` and a `hook` block (see `gknife`).
 2. **Model:** add an entry to `MODELS` in `client/src/render/weaponModels.js`, built from boxes and cylinders. `muzzle` is the barrel tip, `adsY` aligns the sight with the screen centre when aiming, and `mag` is the index of the part that drops during reloads.
 3. **Sound (optional):** add a recipe to `WEAPON_SOUNDS` in `client/src/audio.js`. Without one, it uses the assault rifle sound.
 4. Run `npm test`. The weapon then appears automatically in the loadout, weapons and kill feed screens.

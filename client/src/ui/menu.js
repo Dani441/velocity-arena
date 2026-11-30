@@ -12,7 +12,7 @@ import { audio } from '../audio.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hex = (n) => '#' + (n ?? 0x444444).toString(16).padStart(6, '0');
-const SLOT_NAMES = { primary: 'Primary', secondary: 'Secondary', melee: 'Melee', special: 'Special' };
+const SLOT_NAMES = { primary: 'Primary', secondary: 'Secondary', melee: 'Grapple Knife', special: 'Special' };
 
 export class Backdrop {
   constructor(renderer) {
@@ -216,7 +216,7 @@ export class Menu {
       const w = WEAPONS[id];
       const k = wk[id] || 0;
       const next = Object.values(ATTACHMENTS).find((a) => a.unlock > k);
-      const fire = w.type === 'melee' ? `${w.damage} dmg · ${w.range}m reach` : w.type === 'projectile' ? `${w.proj.damage} splash · ${w.proj.radius}m radius` : w.type === 'hook' ? 'Hook an enemy, get pulled in, execute' : `${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''}${w.chargeDamage ? '+' + w.chargeDamage : ''} dmg · ${Math.round(60 / (w.burst ? w.interval / w.burst : w.interval))} rpm · ${w.mag} mag`;
+      const fire = w.grappleOnAds ? `Slash ${w.damage} (backstab ${w.damage * 2}) · Aim: hook walls or enemies — reach them to execute` : w.type === 'melee' ? `${w.damage} dmg · ${w.range}m reach` : w.type === 'projectile' ? `${w.proj.damage} splash · ${w.proj.radius}m radius` : `${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''}${w.chargeDamage ? '+' + w.chargeDamage : ''} dmg · ${Math.round(60 / (w.burst ? w.interval / w.burst : w.interval))} rpm · ${w.mag} mag`;
       return `<tr><td><b>${esc(w.name)}</b><div class="desc" style="font-size:11px;color:var(--dim)">${esc(SLOT_NAMES[w.slot])} · ${esc(w.cls)}</div></td><td>${esc(fire)}</td><td class="num">${k}</td><td>${canAttach(w, 'extmag') ? (next ? `${esc(next.name)} at ${next.unlock}` : 'All attachments') : '—'}${k >= 100 ? ' · <span style="color:var(--gold)">Mastered</span>' : ''}</td></tr>`;
     }).join('');
     return `<div class="panel"><h2>Weapons</h2><p class="sub">${WEAPON_IDS.length} weapons. Earn kills to master them: attachments unlock at 10 / 25 / 50 / 75 / 100 kills, and 100 kills on any weapon unlocks the Mastery Gold skin.</p>

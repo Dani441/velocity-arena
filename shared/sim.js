@@ -3,7 +3,8 @@
 // prediction and for replaying unacknowledged inputs after a correction.
 
 import { createMoveState, stepMovement, serializeMove, deserializeMove } from './movement.js';
-import { createWeaponState, stepWeapon, applyBlink, serializeWeapon, deserializeWeapon } from './weapons.js';
+import { createWeaponState, stepWeapon, applyBlink, serializeWeapon, deserializeWeapon, WEAPONS } from './weapons.js';
+import { BTN } from './constants.js';
 import { hash2 } from './rng.js';
 
 export function createPlayerSim(spawn, loadout) {
@@ -23,7 +24,9 @@ export function stepPlayerSim(p, inp, world, map, dt, salt, out, ev) {
   p.m.yaw = inp.yaw;
   p.m.pitch = Math.max(-1.55, Math.min(1.55, inp.pitch));
   stepWeapon(p.w, p.m, inp, dt, hash2(salt, inp.seq), out, ev);
-  stepMovement(p.m, inp, world, map, dt, ev);
+  const st = WEAPONS[p.w.slots[p.w.cur]];
+  const mi = st && st.grappleOnAds && (inp.b & BTN.ADS) ? { ...inp, b: inp.b | BTN.GRAPPLE } : inp;
+  stepMovement(p.m, mi, world, map, dt, ev);
   for (const a of out.actions) {
     if (a.id === 'blink' && !a.done) {
       a.from = p.m.pos.slice();

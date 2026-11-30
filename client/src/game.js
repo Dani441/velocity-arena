@@ -188,10 +188,11 @@ export class Game {
       } else if (I.held('grapple')) b |= BTN.GRAPPLE;
       this.grappleWasActive = this.sim.m.g.s !== 0;
       // weapon slots
-      for (let i = 0; i < 4; i++) if (I.pressed('slot' + (i + 1))) this.slot = i;
+      const nSlots = this.sim.w.slots.length;
+      for (let i = 0; i < 4; i++) if (I.pressed('slot' + (i + 1)) && i < nSlots) this.slot = i;
       if (I.touchSlot !== undefined) { this.slot = I.touchSlot; I.touchSlot = undefined; }
       const wheel = I.consumeWheel();
-      if (wheel) this.slot = (this.slot + (wheel > 0 ? 1 : 3)) % 4;
+      if (wheel) this.slot = (this.slot + (wheel > 0 ? 1 : nSlots - 1)) % nSlots;
       if (I.pressed('inspect')) this.vm.inspect();
     }
     return { seq: ++this.seq, mx, mz, yaw: this.yaw, pitch: this.pitch, b, slot: this.slot, rt: this.serverNow() - INTERP_DELAY };
@@ -371,7 +372,7 @@ export class Game {
         break;
       }
       case 'info': if (e.id !== me) this.addPlayerInfo(e); break;
-      case 'mv': if (e.id !== me) { const pos = this.posOf(e.id); if (pos) audio.play(e.e === 'hookfire' ? 'gfire' : e.e, pos, 0.8); } break;
+      case 'mv': if (e.id !== me) { const pos = this.posOf(e.id); if (pos) audio.play(e.e, pos, 0.8); } break;
       case 'shot': {
         if (e.id === me) {
           for (const end of e.e) if (end[3] === 2) this.fx.bloodHit(end, false);
@@ -430,7 +431,7 @@ export class Game {
         const vp = this.posOf(e.v);
         if (vp) { this.fx.flash([vp[0], vp[1] + 1, vp[2]], 0xff2b5a, 2, 0.3, true); this.fx.burst([vp[0], vp[1] + 1, vp[2]], 0xff2b5a, 50, 9, 0.2, 0.6, 4); }
         audio.play('execute', e.a === me || e.v === me ? null : vp);
-        if (e.a === me) { this.hud.banner('EXECUTION', 'HOOKBLADE'); this.fx.shake = 0.8; this.vm.melee(0.45); this.kick -= 0.08; }
+        if (e.a === me) { this.hud.banner('EXECUTION', 'GRAPPLE KNIFE'); this.fx.shake = 0.8; this.vm.melee(0.45); this.kick -= 0.08; }
         this.hooked = false; this.hud.hooked(false);
         break;
       }
@@ -594,7 +595,7 @@ export class Game {
       if (!p.model) { p.model = new PlayerModel(p.info, settings.quality === 'high'); this.scene.add(p.model.root); }
       p.model.root.visible = true;
       p.rs = s;
-      p.model.setWeapon(WEAPON_IDS[s.wi] || 'vx9');
+      p.model.setWeapon(WEAPON_IDS[s.wi] || 'ak47');
       const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw);
       if (s.wall) { const n = [[-1, 0], [0, -1], [0, 0], [0, 1], [1, 0]][s.wall - 1] || [0, 0]; s.wallLocal = n[0] * cy - n[1] * sy; }
       p.model.update(s, dt, cam.position);
@@ -611,7 +612,7 @@ export class Game {
       if (!dm) {
         const info = owner ? (owner === this.myId ? { n: this.profile.name, c: this.profile.cosmetics } : this.players.get(owner)?.info) : { n: 'TARGET', c: { color: 'red' } };
         dm = new PlayerModel(info || { n: '?', c: {} }, false);
-        dm.setWeapon(owner ? 'vx9' : 'p17');
+        dm.setWeapon(owner ? 'ak47' : 'deagle');
         dm.decoy = !!owner;
         dm.s = { pos: [x, y, z], yaw, pitch: 0, flags: 0, vel: [0, 0, 0] };
         this.scene.add(dm.root);
@@ -685,6 +686,7 @@ export class Game {
       grapple: { cd: Math.max(0, m.g.cd), max: MOVE.grappleCooldown, active: m.g.s !== 0 },
       abilities: { ids: w.ab, cd: w.abCd, max: w.ab.map((a) => ABILITIES[a]?.cd || 1) },
       dash: { charges: m.dashCharges }, slots: w.slots, cur: w.cur, ads: w.ads > 0.5, melee: st.type === 'melee',
+      grappleKnife: !!st.grappleOnAds, scope: !!st.scope, hookCd: w.hookCd, hookMax: st.hook ? st.hook.cooldown : 1, hasMag: !!st.mag,
     });
     if (!this.alive && this.deathInfo) this.hud.death(true, this.deathInfo.by, this.deathInfo.weapon, this.respawnIn || 0);
     else this.hud.death(false);

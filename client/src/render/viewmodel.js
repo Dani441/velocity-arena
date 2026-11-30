@@ -146,6 +146,7 @@ export class ViewModel {
     // pose targets
     const P = { x: 0.19, y: -0.19, z: -0.38, rx: 0, ry: 0, rz: 0 };
     if (ud.melee) { P.x = 0.2; P.y = -0.2; P.z = -0.3; P.rx = 0.25; P.rz = -0.2; }
+    if (ud.dual) { P.x = 0.2; P.y = -0.19; P.z = -0.36; P.rx = 0.15; P.rz = -0.08; }
     if (c.sprint && !ud.melee) { P.x = 0.1; P.y = -0.22; P.rx = -0.25; P.ry = 0.65; P.rz = 0.35; }
     if (c.sliding) { P.rz += 0.35; P.y -= 0.02; }
     if (c.wall) { P.rz += c.wall * 0.25; }
@@ -178,7 +179,8 @@ export class ViewModel {
       this.meleeT -= dt;
       const f = 1 - this.meleeT / this.meleeDur;
       const k = Math.sin(f * Math.PI);
-      if (ud.melee) { P.x -= 0.22 * Math.sin(f * Math.PI * 0.9); P.ry += 0.9 * k; P.rz -= 1.0 * k; P.z -= 0.12 * k; P.rx -= 0.3 * k; }
+      if (ud.dual) { P.x -= 0.06 * k; P.ry += 0.35 * k; P.rz -= 0.45 * k; P.z -= 0.1 * k; P.rx -= 0.15 * k; }
+      else if (ud.melee) { P.x -= 0.22 * Math.sin(f * Math.PI * 0.9); P.ry += 0.9 * k; P.rz -= 1.0 * k; P.z -= 0.12 * k; P.rx -= 0.3 * k; }
       else { P.y -= 0.12 * k; P.rx -= 0.5 * k; }
     }
     // switch: come up from below
@@ -196,6 +198,7 @@ export class ViewModel {
 
     // left arm: supports the weapon, or reaches forward to fire the grapple
     const la = this.leftArm;
+    la.visible = !ud.dual; // the Grapple Knife has its own gun in the left hand
     const gr = c.grapple;
     const support = !ud.melee && !c.sprint;
     const target = gr

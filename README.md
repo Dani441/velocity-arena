@@ -4,8 +4,8 @@ A fast, movement-first multiplayer FPS that runs in the browser. It is one conti
 
 - **Movement as a skill:** sprint, slide (momentum-preserving, slide-jumps), crouch, jump, double jump, air dash, Quake-style air strafing and bunny hopping, wall running, wall jumping, wall climbing, ledge grabs and vaults, and jump pads. All of it chains together.
 - **Grappling hook:** hold to pull yourself in (it reels the rope), or hold crouch to swing on a fixed-length rope. Momentum carries over when you let go, and you can jump to release with a boost.
-- **Hookblade (grapple knife):** hook an enemy, get yanked toward them and execute them on contact. Counterplay: the victim can air dash or Blink to break the tether, put up a Barrier, break line of sight, or deal 35 damage to the attacker during the pull. The pull also times out.
-- **20 weapons:** assault rifle, SMG, shotgun, sniper, burst rifle, LMG, charge-beam rifle, continuous prism beam, pistol, revolver, machine pistol, hand cannon, knife, dagger, katana, kinetic gauntlet, rocket launcher (rocket jumps), bouncing grenade launcher, sticky explosive crossbow and the Hookblade.
+- **Grapple Knife:** a grapple gun in one hand and a blade in the other. Fire slashes (backstabs kill). Aim fires the grapple: it latches onto walls to pull you around, and if it hits an enemy it drags you to them for a close-quarters execution. Counterplay: the victim can dash or Blink to break the tether, put up a Barrier, break line of sight, or deal 40 damage to the attacker during the pull.
+- **Weapons:** AK-47 or AWP (primary), Desert Eagle (secondary) and the Grapple Knife. The AWP kills in one scoped body shot, the Deagle in two headshots, and the AK in two headshots or four body shots.
 - **7 abilities, 2 equipped:** Overdrive (speed), Blink, Blast Jump, Smoke, Holo Decoy, Barrier and Throwing Knife.
 - **Combat:** headshots, damage falloff, recoil, spread and bloom, ADS, reloads, weapon switching, inspect, quick melee, backstabs, hit markers, kill feed and kill confirms.
 - **Real multiplayer:** an authoritative Node.js server with client-side prediction and reconciliation, interpolation of remote players, server-side hit validation with lag compensation, and projectiles simulated on the server.
@@ -54,8 +54,9 @@ Other people on your network can join at `http://<your-ip>:8080`.
 | Grapple (hold) | E |
 | Abilities | Q / F |
 | Fire / aim | Left / right mouse |
-| Reload / melee / inspect | R / V / G |
-| Weapons | 1-4 or mouse wheel |
+| Reload / quick knife / inspect | R / V / G |
+| Weapons | 1-3 or mouse wheel |
+| Touchscreen | Detected automatically: move stick, drag to look, on-screen buttons, light aim assist |
 | Scoreboard / menu | Tab / Esc |
 
 ## Project layout

@@ -327,3 +327,11 @@ table.lb th.num { text-align: right; }
   .room { grid-template-columns: 1fr 100px 90px; }
   .room > :nth-child(3) { display: none; }
 }
+
+/* touch: no browser gestures anywhere while the touch HUD is up */
+#app.touch-ui, #app.touch-ui * { touch-action: none; -webkit-tap-highlight-color: transparent; }
+#touch * { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.menu .panel-area, .esc-menu > div { touch-action: pan-y; }
+.t-btn.hookbtn { border-color: rgba(255,43,90,0.75); background: rgba(255,43,90,0.2); font-size: 9px; }
+.t-btn.b-ads { width: 62px; height: 62px; right: calc(124px + env(safe-area-inset-right)); bottom: 6px; }
+#app.touch-ui .esc-menu > div, #app.touch-ui .esc-menu > div * { touch-action: pan-y; }

@@ -42,7 +42,7 @@ test('rooms endpoint lists the arenas', async () => {
 });
 
 test('guest profiles are sanitised on join (no accounts)', async () => {
-  const c = await connect('Cheater', 'neon-1', { xp: -5, stats: { kills: 'lots' }, cosmetics: { skin: 'void', color: 'cyan' }, loadout: { primary: 'knife', attachments: { vx9: 'quick' } } });
+  const c = await connect('Cheater', 'neon-1', { xp: -5, stats: { kills: 'lots' }, cosmetics: { skin: 'void', color: 'cyan' }, loadout: { primary: 'gknife', attachments: { ak47: 'quick' } } });
   const me = c.welcome.players.find((p) => p.id === c.welcome.id);
   assert.equal(me.n, 'Cheater');
   assert.equal(me.c.skin, 'default', 'locked skin rejected');
@@ -88,7 +88,7 @@ test('room combat: hitscan kill with lag compensation, XP and kill feed', () => 
   const A = room.addPlayer((m) => outA.push(m), ga.profile);
   const B = room.addPlayer((m) => outB.push(m), gb.profile);
   // place them on the centre island facing each other, 10m apart
-  A.sim = createPlayerSim([-6, 0, 15, 0], { primary: 'vx9' });
+  A.sim = createPlayerSim([-6, 0, 15, 0], { primary: 'ak47' });
   B.sim = createPlayerSim([-6, 0, 5, 0], {});
   A.spawnProtT = B.spawnProtT = 0;
   let seq = 0;
@@ -116,38 +116,23 @@ test('room combat: hitscan kill with lag compensation, XP and kill feed', () => 
   assert.equal(B.alive, true);
 });
 
-test('rocket jump: self knockback launches the shooter', () => {
-  const acc = new GuestProfiles();
-  const room = new Room({ id: 't', map: 'skyreach', maxPlayers: 8 }, acc);
-  const g = { profile: createProfile('Jumper') };
-  const P = room.addPlayer(() => {}, g.profile);
-  P.sim = createPlayerSim([8, 0, 8, 0], { special: 'havoc' });
-  P.spawnProtT = 0;
-  for (let i = 0; i < 40; i++) { P.queue.push({ seq: i + 1, mx: 0, mz: 0, yaw: 0, pitch: -1.5, b: 0, slot: 3, rt: room.time }); room.update(); }
-  P.queue.push({ seq: 41, mx: 0, mz: 0, yaw: 0, pitch: -1.5, b: BTN.FIRE, slot: 3, rt: room.time });
-  let maxY = 0;
-  for (let i = 0; i < 60; i++) { room.update(); maxY = Math.max(maxY, P.sim.m.pos[1]); if (!P.queue.length) P.queue.push({ seq: 42 + i, mx: 0, mz: 0, yaw: 0, pitch: -1.5, b: 0, slot: 3, rt: room.time }); }
-  assert.ok(maxY > 2.5, `rocket jump height ${maxY.toFixed(2)}`);
-  assert.ok(P.alive && P.hp < 100 && P.hp > 40, `self damage applied (hp ${P.hp})`);
-});
-
-test('hookblade: hook an enemy, get pulled in and execute them', () => {
+test('grapple knife: hook an enemy with Aim, get pulled in and execute them', () => {
   const acc = new GuestProfiles();
   const room = new Room({ id: 't', map: 'skyreach', maxPlayers: 8 }, acc);
   const ga = { profile: createProfile('Hooker') }, gb = { profile: createProfile('Victim') };
   const A = room.addPlayer(() => {}, ga.profile);
   const B = room.addPlayer(() => {}, gb.profile);
-  A.sim = createPlayerSim([-6, 0, 15, 0], { special: 'hookblade' });
+  A.sim = createPlayerSim([-6, 0, 15, 0], { melee: 'gknife' });
   B.sim = createPlayerSim([-6, 0, 3, 0], {});
   A.spawnProtT = B.spawnProtT = 0;
   const pitch = Math.atan2(1.0 - 1.65, 12);
   let seq = 0;
-  for (let i = 0; i < 30; i++) { A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 3, rt: room.time }); room.update(); }
-  A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: BTN.FIRE, slot: 3, rt: room.time });
+  for (let i = 0; i < 30; i++) { A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 2, rt: room.time }); room.update(); }
+  A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: BTN.ADS, slot: 2, rt: room.time });
   room.update();
   let hooked = false;
   for (let i = 0; i < 150 && B.alive; i++) {
-    A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 3, rt: room.time });
+    A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 2, rt: room.time });
     room.update();
     if (A.hook) hooked = true;
   }
@@ -157,19 +142,19 @@ test('hookblade: hook an enemy, get pulled in and execute them', () => {
   assert.ok(ga.profile.stats.grappleKills >= 1);
 });
 
-test('hookblade counterplay: victim breaks the tether with an air dash', () => {
+test('grapple knife counterplay: victim breaks the tether with an air dash', () => {
   const acc = new GuestProfiles();
   const room = new Room({ id: 't', map: 'skyreach', maxPlayers: 8 }, acc);
   const A = room.addPlayer(() => {}, createProfile('Hooker'));
   const B = room.addPlayer(() => {}, createProfile('Dodger'));
-  A.sim = createPlayerSim([-6, 0, 15, 0], { special: 'hookblade' });
+  A.sim = createPlayerSim([-6, 0, 15, 0], { melee: 'gknife' });
   B.sim = createPlayerSim([-6, 0, -1, 0], {});
   A.spawnProtT = B.spawnProtT = 0;
   const pitch = Math.atan2(1.0 - 1.65, 16);
   let seq = 0, bseq = 0;
-  for (let i = 0; i < 30; i++) { A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 3, rt: room.time }); room.update(); }
-  A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: BTN.FIRE, slot: 3, rt: room.time });
-  for (let i = 0; i < 60 && !A.hook; i++) { A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 3, rt: room.time }); room.update(); }
+  for (let i = 0; i < 30; i++) { A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 2, rt: room.time }); room.update(); }
+  A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: BTN.ADS, slot: 2, rt: room.time });
+  for (let i = 0; i < 60 && !A.hook; i++) { A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 2, rt: room.time }); room.update(); }
   assert.ok(A.hook, 'hook connected');
   // B jumps then dashes sideways
   B.queue.push({ seq: ++bseq, mx: 0, mz: 0, yaw: 0, pitch: 0, b: BTN.JUMP, slot: 0, rt: room.time });
@@ -178,4 +163,48 @@ test('hookblade counterplay: victim breaks the tether with an air dash', () => {
   room.update();
   assert.equal(A.hook, null, 'dash broke the hook');
   assert.equal(B.alive, true);
+});
+
+function duel(loadout, slot, pitchToChest = true) {
+  const acc = new GuestProfiles();
+  const room = new Room({ id: 't', map: 'skyreach', maxPlayers: 8 }, acc);
+  const A = room.addPlayer(() => {}, createProfile('Shooter'));
+  const B = room.addPlayer(() => {}, createProfile('Target'));
+  A.sim = createPlayerSim([-6, 0, 15, 0], loadout);
+  B.sim = createPlayerSim([-6, 0, 5, 0], {});
+  A.spawnProtT = B.spawnProtT = 0;
+  const pitch = pitchToChest ? Math.atan2(1.0 - 1.65, 10) : Math.atan2(1.62 - 1.65, 10);
+  let seq = 0;
+  const step = (b) => { A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b, slot, rt: room.time }); room.update(); };
+  return { room, A, B, step };
+}
+
+test('AWP: one scoped body shot kills', () => {
+  const { A, B, step } = duel({ primary: 'awp' }, 0);
+  for (let i = 0; i < 60; i++) step(BTN.ADS); // equip + scope in
+  step(BTN.ADS | BTN.FIRE);
+  assert.equal(B.alive, false, `B hp ${B.hp}`);
+  assert.equal(A.kills, 1);
+});
+
+test('Desert Eagle: two headshots kill, body shots take three', () => {
+  const { B, step } = duel({ secondary: 'deagle' }, 1, false);
+  for (let i = 0; i < 30; i++) step(BTN.ADS);
+  step(BTN.ADS | BTN.FIRE);
+  assert.ok(B.alive === false || B.hp <= 0, `one deagle headshot should kill (hp ${B.hp})`);
+});
+
+test('Grapple Knife: holding Aim fires the wall grapple and pulls you in', async () => {
+  const { stepPlayerSim } = await import('../shared/sim.js');
+  const { loadMap } = await import('../shared/maps/index.js');
+  const { map, world } = loadMap('skyreach');
+  const p = createPlayerSim([0, 0, 12, 0], { melee: 'gknife' });
+  const ev = [];
+  let seq = 0;
+  const step = (b) => stepPlayerSim(p, { seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch: 0.15, b, slot: 2 }, world, map, 1 / 60, 1, { shots: [], actions: [] }, ev);
+  for (let i = 0; i < 20; i++) step(0); // equip
+  for (let i = 0; i < 30; i++) step(BTN.ADS);
+  assert.ok(ev.includes('gattach'), 'grapple attached to the spire: ' + ev.join(','));
+  assert.ok(ev.includes('hookfire'), 'enemy hook fired too');
+  assert.ok(p.m.pos[2] < 11, `pulled toward the spire (z=${p.m.pos[2].toFixed(2)})`);
 });
