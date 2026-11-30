@@ -187,7 +187,7 @@ test('AWP: one scoped body shot kills', () => {
   assert.equal(A.kills, 1);
 });
 
-test('Desert Eagle: two headshots kill, body shots take three', () => {
+test('Desert Eagle: one headshot kills', () => {
   const { B, step } = duel({ secondary: 'deagle' }, 1, false);
   for (let i = 0; i < 30; i++) step(BTN.ADS);
   step(BTN.ADS | BTN.FIRE);
