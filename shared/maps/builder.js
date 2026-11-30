@@ -77,7 +77,7 @@ export class MapBuilder {
     }
     if (o.windows !== false) {
       const glow = o.glow || this.pick(['neonA', 'neonB', 'neonC', 'window']);
-      for (let y = 3; y < h - 1.5; y += 3.2) {
+      for (let y = 3; o.strips && y < h - 1.5; y += 3.2) {
         this.deco(x, y, z - d / 2 - 0.03, w * 0.86, 0.35, 0.06, glow === 'window' || this.rand() < 0.75 ? 'window' : glow);
         this.deco(x, y, z + d / 2 + 0.03, w * 0.86, 0.35, 0.06, 'window');
         this.deco(x - w / 2 - 0.03, y, z, 0.06, 0.35, d * 0.86, 'window');
@@ -85,8 +85,10 @@ export class MapBuilder {
       }
       // vertical neon edge strips
       if (this.rand() < 0.7) {
-        this.deco(x - w / 2 - 0.05, 0.5, z - d / 2 - 0.05, 0.14, h - 0.5, 0.14, glow === 'window' ? 'neonA' : glow);
-        this.deco(x + w / 2 + 0.05, 0.5, z + d / 2 + 0.05, 0.14, h - 0.5, 0.14, glow === 'window' ? 'neonB' : glow);
+        this.deco(x - w / 2 - 0.04, 0.5, z - d / 2 - 0.04, 0.09, h - 0.5, 0.09, glow === 'window' ? 'neonA' : glow);
+        this.deco(x + w / 2 + 0.04, 0.5, z + d / 2 + 0.04, 0.09, h - 0.5, 0.09, glow === 'window' ? 'neonB' : glow);
+        // horizontal neon band near the roofline
+        if (this.rand() < 0.5) this.deco(x, h - 1.2, z - d / 2 - 0.04, w * 0.9, 0.12, 0.06, glow === 'window' ? 'neonB' : glow);
       }
     }
     return top;

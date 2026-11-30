@@ -14,8 +14,8 @@ export default function buildNeon() {
 
   // ---------- Metro tunnel ----------
   m.mm(-60, -8, -5, 60, -7, 5, 'metal');
-  m.mm(-60, -7, -5, 60, -1, -4, 'dark');
-  m.mm(-60, -7, 4, 60, -1, 5, 'dark');
+  m.mm(-60, -7, -5, 60, -1, -4, 'panel');
+  m.mm(-60, -7, 4, 60, -1, 5, 'panel');
   m.mm(-60, -7, -4, -59, -1, 4, 'dark');
   m.mm(59, -7, -4, 60, -1, 4, 'dark');
   for (const x of [0, -20, 20]) m.pad(x, -7, 0, 3.5, 3.5, [0, 23, 0]);
@@ -29,6 +29,7 @@ export default function buildNeon() {
     m.deco(0, -2.2, z, 118, 0.12, 0.08, 'neonA');
     m.deco(0, -6.3, z, 118, 0.08, 0.08, 'neonB');
   }
+  for (let x = -54; x <= 54; x += 6) m.deco(x, -1.08, 0, 2.5, 0.08, 1.2, 'window');
   m.light(0, -3, 0, 0x22e0ff, 25, 30);
   m.light(-40, -3, 0, 0xff2bd6, 20, 25);
   m.light(40, -3, 0, 0xff2bd6, 20, 25);
@@ -141,12 +142,12 @@ export default function buildNeon() {
     theme: {
       skyTop: 0x05010f, skyBottom: 0x2a0b3d, horizon: 0xff2bd6, fog: 0x140724, fogNear: 30, fogFar: 170,
       ambient: 0x6a5a9a, ambientIntensity: 1.1, sun: 0x9fb4ff, sunIntensity: 0.6, sunDir: [-0.4, 1, 0.3],
-      stars: true, rain: true,
+      stars: true, rain: true, tiles: { concrete: 14, dark: 16 },
       mats: {
-        ground: [0x1a1a24, 0.85, 0.2], concrete: [0x2b2840, 0.9, 0.0], dark: [0x141320, 0.9, 0.0], trim: [0x3b3555, 0.6, 0.3],
-        metal: [0x4a4a5e, 0.45, 0.8], panel: [0x2f3b52, 0.6, 0.4], car: [0x1d2a44, 0.3, 0.7],
-        window: [0xffc46b, 0, 0, 0xffb347, 1.4], neonA: [0x22e0ff, 0, 0, 0x22e0ff, 3], neonB: [0xff2bd6, 0, 0, 0xff2bd6, 3],
-        neonC: [0xb6ff3b, 0, 0, 0xb6ff3b, 2.5], anchor: [0x22e0ff, 0.2, 0.2, 0x0fa8d6, 1.6], pad: [0x00ffa3, 0, 0, 0x00ffa3, 3],
+        ground: [0x2a2a36, 0.85, 0.2], concrete: [0x1c1a2c, 0.9, 0.0, 0xffffff, 0.75, 'windows'], dark: [0x141320, 0.9, 0.0, 0xffffff, 0.55, 'windows'], trim: [0x3b3555, 0.6, 0.3],
+        metal: [0x4a4a5e, 0.45, 0.8], panel: [0x4a5878, 0.6, 0.4], car: [0x1d2a44, 0.3, 0.7],
+        window: [0xffc46b, 0, 0, 0xffb347, 1.1], neonA: [0x22e0ff, 0, 0, 0x22e0ff, 1.6], neonB: [0xff2bd6, 0, 0, 0xff2bd6, 1.6],
+        neonC: [0xb6ff3b, 0, 0, 0xb6ff3b, 1.4], anchor: [0x22e0ff, 0.2, 0.2, 0x0fa8d6, 1.6], pad: [0x00ffa3, 0, 0, 0x00ffa3, 3],
       },
     },
   });

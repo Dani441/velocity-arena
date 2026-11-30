@@ -426,7 +426,7 @@ export function stepMovement(s, inp, world, map, dt, ev) {
   }
 
   // ---- Air dash ----
-  if (((pressed & BTN.DASH) || ((pressed & BTN.SPRINT) && !s.onGround)) && !s.onGround && s.dashCharges > 0) {
+  if ((pressed & BTN.DASH) && !s.onGround && s.dashCharges > 0) {
     let dx = wl > 0 ? wx : fx, dz = wl > 0 ? wz : fz;
     const sp = Math.hypot(vel[0], vel[2]);
     const ns = Math.max(sp, MOVE.dashSpeed * boost);
@@ -570,7 +570,7 @@ export function serializeMove(s) {
     s.jumpWallN[0], s.jumpWallN[1], r(s.climbLeft), s.climbing ? 1 : 0, r(s.mantleT), r(s.mantleDur),
     s.mantleFrom.map(r), s.mantleTo.map(r), r(s.mantleSpeed),
     s.g.s, s.g.hp.map(r), s.g.hd.map(r), s.g.pt.map(r), r(s.g.len), r(s.g.t), r(s.g.cd),
-    s.btn, r(s.boostT), r(s.padCd), r(s.airTime), s.crouching ? 1 : 0,
+    s.btn, r(s.boostT), r(s.padCd), r(s.airTime), s.crouching ? 1 : 0, r(s.yaw), r(s.pitch),
   ];
 }
 
@@ -585,6 +585,7 @@ export function deserializeMove(s, a) {
   s.mantleFrom = a[i++].slice(); s.mantleTo = a[i++].slice(); s.mantleSpeed = a[i++];
   s.g.s = a[i++]; s.g.hp = a[i++].slice(); s.g.hd = a[i++].slice(); s.g.pt = a[i++].slice(); s.g.len = a[i++]; s.g.t = a[i++]; s.g.cd = a[i++];
   s.btn = a[i++]; s.boostT = a[i++]; s.padCd = a[i++]; s.airTime = a[i++]; s.crouching = !!a[i++];
+  if (a.length > i) { s.yaw = a[i++]; s.pitch = a[i++]; }
 }
 
 export { MAX_HEALTH };

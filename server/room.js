@@ -333,7 +333,7 @@ export class Room {
       }
       if (acc.size) p.hitCount = (p.hitCount || 0) + 1;
       for (const e of acc.values()) {
-        if (e.t.decoy) { this.popDecoy(e.t.decoy, p); continue; }
+        if (e.t.decoy) { this.popDecoy(e.t.decoy, p, e.dmg, e.head); continue; }
         this.damage(e.t.p, p, e.dmg, { wid: shot.wid, head: e.head, kind: 'bullet', dist: e.dist, noscope: !!st.scope && p.sim.w.ads < 0.5 });
       }
       this.events.push({ k: 'shot', id: p.pid, w: WIDX[shot.wid], o: [r2(eye[0]), r2(eye[1]), r2(eye[2])], e: ends });
@@ -354,7 +354,7 @@ export class Room {
       }
       this.events.push({ k: 'swing', id: p.pid, w: WIDX[shot.wid], h: best ? 1 : 0 });
       if (best) {
-        if (best.decoy) this.popDecoy(best.decoy, p);
+        if (best.decoy) this.popDecoy(best.decoy, p, st.damage);
         else {
           const v = best.p;
           // backstabs always kill
@@ -534,7 +534,11 @@ export class Room {
     const owner = this.players.get(pr.owner) || null;
     if (hitP) {
       pr.pos = at;
-      if (hitP.decoy) { this.popDecoy(hitP.decoy, owner); if (pr.kind !== 'rocket' && pr.kind !== 'grenade') { pr.dead = true; return; } }
+      if (hitP.decoy) {
+        const pd = pr.kind === 'knife' ? 65 * (hitHead ? 2 : 1) : pr.kind === 'bolt' ? def.direct : pr.kind === 'hook' ? 0 : (def.direct || 0);
+        this.popDecoy(hitP.decoy, owner, pd, hitHead);
+        if (pr.kind !== 'rocket' && pr.kind !== 'grenade') { pr.dead = true; return; }
+      }
       const v = hitP.p;
       if (pr.kind === 'hook') { pr.dead = true; if (v) this.hookHit(pr, v); return; }
       if (pr.kind === 'knife') {
@@ -606,7 +610,8 @@ export class Room {
       if (dmg > 0.5 && (owner || self)) this.damage(v, owner, dmg, { wid, head: false, kind: 'explosive', dist: owner ? Math.hypot(owner.sim.m.pos[0] - c[0], owner.sim.m.pos[2] - c[2]) : 0 });
     }
     for (const dcy of this.decoys) {
-      if (Math.hypot(dcy.m.pos[0] - c[0], dcy.m.pos[1] - c[1], dcy.m.pos[2] - c[2]) < radius) this.popDecoy(dcy, owner);
+      const dd = Math.hypot(dcy.m.pos[0] - c[0], dcy.m.pos[1] + 0.9 - c[1], dcy.m.pos[2] - c[2]);
+      if (dd < radius) this.popDecoy(dcy, owner, damage * (minMult + (1 - minMult) * (1 - dd / radius)));
     }
     this.events.push({ k: 'boom', p: c.map(r2), r: radius, t: kind });
   }
@@ -708,8 +713,18 @@ export class Room {
     this.events.push({ k: 'smoke', p: pos.map(r2) });
   }
 
-  popDecoy(d, by) {
+  popDecoy(d, by, dmg = 999, head = false) {
     if (d.dead) return;
+    if (d.dummy) {
+      // practice-range target: takes real damage numbers
+      d.hp = (d.hp ?? 100) - dmg;
+      if (by) by.events.push({ k: 'hit', d: Math.round(Math.min(dmg, 999)), h: head ? 1 : 0, x: d.hp <= 0 ? 1 : 0 });
+      if (d.hp > 0) return;
+      d.dead = true;
+      this.events.push({ k: 'death', id: -d.id, p: d.m.pos.map(r2), fx: by ? by.cos.killFx : 'sparks', by: by ? by.pid : 0 });
+      if (by) by.events.push({ k: 'kill', v: 'Target', xp: 0, r: ['Target down'], s: 0 });
+      return;
+    }
     d.dead = true;
     this.events.push({ k: 'decoypop', id: d.id, p: d.m.pos.map(r2) });
     if (by) by.events.push({ k: 'hit', d: 0, h: 0, decoy: 1 });
@@ -719,6 +734,7 @@ export class Room {
     for (const s of this.smokes) s.t -= DT;
     this.smokes = this.smokes.filter((s) => s.t > 0);
     for (const d of this.decoys) {
+      if (d.dummy) { stepMovement(d.m, { mx: 0, mz: 0, yaw: d.yaw, pitch: 0, b: 0 }, this.world, this.map, DT, []); continue; }
       d.t -= DT;
       if (d.t <= 0 || d.m.pos[1] < this.map.killY) { d.dead = true; this.events.push({ k: 'decoypop', id: d.id, p: d.m.pos.map(r2), quiet: 1 }); continue; }
       const ahead = this.world.playerBlocked(d.m.pos[0] - Math.sin(d.yaw) * 0.6, d.m.pos[1] + 0.3, d.m.pos[2] - Math.cos(d.yaw) * 0.6, 1.2);
