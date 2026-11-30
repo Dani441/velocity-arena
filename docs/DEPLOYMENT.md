@@ -14,7 +14,7 @@ The game is one Node.js process. It serves the built client, a tiny API (`/api/h
 
 1. Push this repository to GitHub.
 2. Create a free account at https://render.com and sign in with GitHub.
-3. In the Render dashboard, choose **New → Blueprint**, select your repository and click **Apply**. Render reads `render.yaml`, builds the game (`npm ci && npm run build`) and starts it (`npm start`).
+3. In the Render dashboard, choose **New → Blueprint**, select your repository and click **Apply**. Render reads `render.yaml`, builds the game (`npm ci --include=dev && npm run build`) and starts it (`npm start`).
 4. When the deploy finishes, your game is live at `https://velocity-arena-XXXX.onrender.com`, where Render shows the exact URL. Send that link to your friends. Everyone who opens it can play together.
 
 ## Continuous deployment
