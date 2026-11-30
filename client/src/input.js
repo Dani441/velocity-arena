@@ -1,20 +1,32 @@
-// Keyboard + mouse input with pointer lock and rebindable keys.
+// Keyboard + mouse (with pointer lock) and touch input, with automatic device detection.
 import { settings } from './settings.js';
+
+/** True on phones/tablets (coarse pointer + touch points). */
+export function isTouchDevice() {
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  return (navigator.maxTouchPoints || 0) > 0 && coarse;
+}
 
 export class Input {
   constructor(canvas) {
     this.canvas = canvas;
     this.down = new Set();
     this.pressedQueue = new Set();
-    this.dx = 0;
-    this.dy = 0;
+    this.dx = 0; this.dy = 0; // mouse look (pixels)
+    this.tdx = 0; this.tdy = 0; // touch look (pixels)
     this.wheel = 0;
     this.locked = false;
     this.enabled = false;
-    this.grappleToggled = false;
     this.adsToggled = false;
-    this.onKey = null; // (code) => void, for UI shortcuts
-    this.captureNext = null; // keybind capture callback
+    this.onKey = null;
+    this.captureNext = null;
+    this.onModeChange = null;
+    // touch state written by TouchControls
+    this.touchHeld = new Set();
+    this.touchPressed = new Set();
+    this.touchMove = { x: 0, z: 0 };
+    this.lastTouchT = -1e9;
+    this.touchMode = settings.controls === 'touch' || (settings.controls !== 'desktop' && isTouchDevice());
 
     const keyDown = (code, e) => {
       if (this.captureNext) { const cb = this.captureNext; this.captureNext = null; cb(code); e && e.preventDefault(); return; }
@@ -26,12 +38,16 @@ export class Input {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
       if (this.enabled && (e.code === 'Tab' || e.code === 'Space' || (e.ctrlKey && /Key[WSAD]/.test(e.code)) || e.code.startsWith('Arrow'))) e.preventDefault();
       if (e.repeat) return;
+      this.setMode(false, 'key');
       keyDown(e.code, e);
     });
     window.addEventListener('keyup', (e) => this.down.delete(e.code));
-    window.addEventListener('blur', () => this.down.clear());
+    window.addEventListener('blur', () => { this.down.clear(); this.touchHeld.clear(); });
+    // browsers emulate mouse events after a tap: ignore those
+    const fromTouch = () => performance.now() - this.lastTouchT < 800;
+    window.addEventListener('touchstart', () => { this.lastTouchT = performance.now(); this.setMode(true, 'touch'); }, { passive: true, capture: true });
     canvas.addEventListener('mousedown', (e) => {
-      if (!this.enabled) return;
+      if (!this.enabled || fromTouch() || this.touchMode) return;
       if (!this.locked) { this.lock(); return; }
       keyDown('Mouse' + e.button, e);
     });
@@ -41,9 +57,10 @@ export class Input {
     window.addEventListener('mouseup', (e) => this.down.delete('Mouse' + e.button));
     window.addEventListener('contextmenu', (e) => { if (this.enabled) e.preventDefault(); });
     window.addEventListener('mousemove', (e) => {
+      if (fromTouch()) return;
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) this.setMode(false, 'mouse');
       if (!this.locked) return;
-      // ignore absurd spikes some browsers produce on lock
-      if (Math.abs(e.movementX) > 600 || Math.abs(e.movementY) > 600) return;
+      if (Math.abs(e.movementX) > 600 || Math.abs(e.movementY) > 600) return; // spikes some browsers produce on lock
       this.dx += e.movementX;
       this.dy += e.movementY;
     });
@@ -53,24 +70,55 @@ export class Input {
       if (!this.locked) this.down.clear();
       if (this.onLockChange) this.onLockChange(this.locked);
     });
+    document.addEventListener('pointerlockerror', () => { this.locked = false; });
   }
 
+  get canLock() { return typeof this.canvas.requestPointerLock === 'function' && !this.touchMode; }
+
+  /** Switch between touch and desktop controls (respects the Controls setting). */
+  setMode(touch, _why) {
+    if (settings.controls === 'touch') touch = true;
+    else if (settings.controls === 'desktop') touch = false;
+    if (touch === this.touchMode) return;
+    this.touchMode = touch;
+    if (touch) this.unlock();
+    this.down.clear();
+    this.touchHeld.clear();
+    if (this.onModeChange) this.onModeChange(touch);
+  }
+
+  /**
+   * Request pointer lock. Must be called from a click/keypress handler; any refusal
+   * (no user gesture, unsupported browser, iframe sandbox) is swallowed and the game
+   * simply shows "click to play" until the next click.
+   */
   lock() {
+    if (!this.canLock || this.locked) return;
+    const quiet = (p) => { if (p && typeof p.catch === 'function') p.catch(() => {}); };
     try {
       const p = this.canvas.requestPointerLock({ unadjustedMovement: true });
-      if (p && p.catch) p.catch(() => this.canvas.requestPointerLock());
-    } catch { this.canvas.requestPointerLock(); }
+      if (p && typeof p.catch === 'function') {
+        // some platforms don't support unadjustedMovement: retry plain, still inside the gesture
+        p.catch((e) => { if (e && e.name === 'NotSupportedError') { try { quiet(this.canvas.requestPointerLock()); } catch { /* ignore */ } } });
+      }
+    } catch {
+      try { quiet(this.canvas.requestPointerLock()); } catch { /* unsupported */ }
+    }
   }
 
-  unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  unlock() {
+    try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch { /* ignore */ }
+  }
 
   held(action) {
+    if (this.touchHeld.has(action)) return true;
     const code = settings.binds[action];
     return code ? this.down.has(code) : false;
   }
 
-  /** True once per key press (consumed). */
+  /** True once per key/button press (consumed). */
   pressed(action) {
+    if (this.touchPressed.has(action)) { this.touchPressed.delete(action); return true; }
     const code = settings.binds[action];
     if (code && this.pressedQueue.has(code)) { this.pressedQueue.delete(code); return true; }
     return false;
@@ -81,17 +129,8 @@ export class Input {
     return false;
   }
 
-  consumeLook() {
-    const r = [this.dx, this.dy];
-    this.dx = this.dy = 0;
-    return r;
-  }
-
-  consumeWheel() {
-    const w = this.wheel;
-    this.wheel = 0;
-    return w;
-  }
-
-  clearPressed() { this.pressedQueue.clear(); }
+  consumeLook() { const r = [this.dx, this.dy]; this.dx = this.dy = 0; return r; }
+  consumeTouchLook() { const r = [this.tdx, this.tdy]; this.tdx = this.tdy = 0; return r; }
+  consumeWheel() { const w = this.wheel; this.wheel = 0; return w; }
+  clearPressed() { this.pressedQueue.clear(); this.touchPressed.clear(); }
 }

@@ -1,6 +1,7 @@
 import './style.css';
 import { Renderer } from './render/renderer.js';
 import { Input } from './input.js';
+import { TouchControls } from './touch.js';
 import { Menu } from './ui/menu.js';
 import { Game } from './game.js';
 import { api, loadProfile, saveProfile } from './api.js';
@@ -19,6 +20,7 @@ document.body.appendChild(loading);
 
 const renderer = new Renderer(canvas);
 const input = new Input(canvas);
+const touch = new TouchControls(document.getElementById('touch'), input);
 const state = { profile: null, online: false, rooms: null, leaderboard: null, backdropMap: MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)] };
 let game = null;
 let lastQuality = settings.quality;
@@ -34,6 +36,7 @@ window.addEventListener('keydown', unlockAudio);
 
 const controller = {
   resume() { uiRoot.innerHTML = ''; if (game) { game.paused = false; input.lock(); } },
+  pause() { if (game && game.running && !game.paused) { game.paused = true; input.unlock(); menu.showInGame(controller, 'pause'); } },
   leave() { endGame(); },
   setLoadout(l) { if (game) game.setLoadout(l); },
   setCosmetics(c) { if (game) game.setCosmetics(c); },
@@ -42,13 +45,31 @@ const controller = {
 const menu = new Menu({ root: uiRoot, renderer, input, state, onPlay: (roomId) => startGame('online', roomId), onPractice: (mapId) => startGame('practice', null, mapId) });
 
 input.onLockChange = (locked) => {
-  if (!game) return;
-  if (!locked && game.running) { game.paused = true; menu.showInGame(controller, 'pause'); }
+  if (!game || input.touchMode) return;
+  if (!locked && game.running) controller.pause();
   else if (locked) { game.paused = false; uiRoot.innerHTML = ''; }
 };
+input.onModeChange = (isTouch) => {
+  if (game) game.setTouchMode(isTouch);
+  if (menu.section === 'settings') menu.render();
+};
+// Esc / menu key also pauses when the mouse isn't locked (e.g. touch laptops)
+input.onKey = (code) => { if (code === 'Escape' && game && !input.locked && !game.paused) controller.pause(); };
+
+function enterMobileFullscreen() {
+  if (!input.touchMode) return;
+  try {
+    const el = document.documentElement;
+    const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen && el.webkitRequestFullscreen();
+    if (p && p.catch) p.catch(() => {});
+    if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+  } catch { /* not supported (iOS Safari) */ }
+}
 
 async function startGame(mode, roomId, mapId) {
   audio.init();
+  enterMobileFullscreen();
+  input.lock(); // inside the click: lets desktop players start with the mouse captured
   let room = roomId;
   if (mode === 'online') {
     try {
@@ -65,7 +86,8 @@ async function startGame(mode, roomId, mapId) {
   loading.textContent = 'CONNECTING';
   loading.classList.remove('hidden');
   game = new Game({
-    renderer, input, hudRoot, profile: state.profile, mode, roomId: room, mapId,
+    renderer, input, touch, hudRoot, profile: state.profile, mode, roomId: room, mapId,
+    onPauseRequest: () => controller.pause(),
     onExit: (reason) => endGame(reason),
     onProfile: (p) => { state.profile = p; saveProfile(p); },
   });

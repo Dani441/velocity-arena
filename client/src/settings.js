@@ -15,14 +15,20 @@ export const BIND_LABELS = {
   inspect: 'Inspect weapon', slot1: 'Primary', slot2: 'Secondary', slot3: 'Melee', slot4: 'Special', scoreboard: 'Scoreboard',
 };
 
+const touchLike = typeof navigator !== 'undefined' && (navigator.maxTouchPoints || 0) > 0 && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
 export const DEFAULTS = {
+  controls: 'auto', // auto | desktop | touch
+  touchSensitivity: 1.0,
+  aimAssist: true,
+  aimAssistStrength: 0.5,
   sensitivity: 1.0,
   adsSensitivity: 0.8,
   fov: 103,
   invertY: false,
   masterVolume: 0.8,
   sfxVolume: 1.0,
-  quality: 'high',
+  quality: touchLike ? 'low' : 'high',
   autoSprint: true,
   toggleGrapple: false,
   toggleAds: false,

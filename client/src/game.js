@@ -22,9 +22,13 @@ const lerpAngle = (a, b, t) => { let d = b - a; while (d > Math.PI) d -= Math.PI
 const hfov2v = (h, aspect) => (2 * Math.atan(Math.tan((h * Math.PI) / 360) / aspect) * 180) / Math.PI;
 
 export class Game {
-  constructor({ renderer, input, hudRoot, profile, mode, roomId, mapId, onExit, onProfile }) {
+  constructor({ renderer, input, touch, hudRoot, profile, mode, roomId, mapId, onExit, onProfile, onPauseRequest }) {
     this.R = renderer;
     this.input = input;
+    this.touch = touch;
+    this.onPauseRequest = onPauseRequest;
+    this.showBoard = false;
+    this.assistSlow = 1;
     this.hudRoot = hudRoot;
     this.profile = profile;
     this.mode = mode;
@@ -102,7 +106,9 @@ export class Game {
     this.last = performance.now();
     this.pingTimer = setInterval(() => this.net.send({ t: 'ping', c: performance.now(), r: Math.round(this.rtt * 1000) }), 1000);
     this.input.enabled = true;
-    this.input.lock();
+    this.setTouchMode(this.input.touchMode);
+    if (this.touch) this.touch.onUi = (k) => { if (k === 'menu') this.onPauseRequest && this.onPauseRequest(); else if (k === 'board') this.showBoard = !this.showBoard; };
+    this.input.lock(); // only succeeds if still inside the click that started the match
     requestAnimationFrame((t) => this.frame(t));
     audio.play('spawn');
   }
@@ -113,6 +119,8 @@ export class Game {
     this.net.close();
     this.input.enabled = false;
     this.input.unlock();
+    if (this.touch) this.touch.show(false);
+    document.getElementById('app').classList.remove('touch-ui');
     this.hudRoot.classList.add('hidden');
     this.hudRoot.innerHTML = '';
     for (const p of this.players.values()) if (p.model) { this.scene.remove(p.model.root); p.model.dispose(); }
@@ -124,6 +132,11 @@ export class Game {
     if (!this.running) return;
     this.hud.centerMsg(`Disconnected: ${reason}<br><small>Returning to menu…</small>`);
     setTimeout(() => this.onExit && this.onExit(reason), 2500);
+  }
+
+  setTouchMode(on) {
+    if (this.touch) this.touch.show(on && this.running !== false);
+    document.getElementById('app').classList.toggle('touch-ui', on);
   }
 
   serverNow() { return performance.now() / 1000 + (this.timeOffset || 0); }
@@ -148,20 +161,22 @@ export class Game {
   // ---------------------------------------------------------------- input
   buildInput() {
     const I = this.input;
-    const active = I.locked && !this.paused;
+    const active = (I.locked || I.touchMode) && !this.paused;
     let mx = 0, mz = 0, b = 0;
     if (active) {
       mz = (I.held('forward') ? 1 : 0) - (I.held('back') ? 1 : 0);
       mx = (I.held('right') ? 1 : 0) - (I.held('left') ? 1 : 0);
+      if (I.touchMode && (I.touchMove.x || I.touchMove.z)) { mx = I.touchMove.x; mz = I.touchMove.z; }
       if (I.held('jump')) b |= BTN.JUMP;
       if (I.held('crouch') || I.held('crouchAlt')) b |= BTN.CROUCH;
-      if ((settings.autoSprint && mz > 0) || I.held('sprint')) b |= BTN.SPRINT;
+      if ((settings.autoSprint && mz > 0) || I.held('sprint') || (I.touchMode && mz > 0.85)) b |= BTN.SPRINT;
       if (I.held('sprint') || I.held('dash')) b |= BTN.DASH;
       if (I.held('reload')) b |= BTN.RELOAD;
       if (I.held('ability1')) b |= BTN.ABILITY1;
       if (I.held('ability2')) b |= BTN.ABILITY2;
       if (I.held('melee')) b |= BTN.MELEE;
-      if (I.down.has('Mouse0')) b |= BTN.FIRE;
+      if (I.down.has('Mouse0') || I.touchHeld.has('fire')) b |= BTN.FIRE;
+      if (I.touchHeld.has('ads')) b |= BTN.ADS;
       // ADS
       if (settings.toggleAds) { if (I.pressedCode('Mouse2')) this.adsToggle = !this.adsToggle; if (this.adsToggle) b |= BTN.ADS; }
       else if (I.down.has('Mouse2')) b |= BTN.ADS;
@@ -174,6 +189,7 @@ export class Game {
       this.grappleWasActive = this.sim.m.g.s !== 0;
       // weapon slots
       for (let i = 0; i < 4; i++) if (I.pressed('slot' + (i + 1))) this.slot = i;
+      if (I.touchSlot !== undefined) { this.slot = I.touchSlot; I.touchSlot = undefined; }
       const wheel = I.consumeWheel();
       if (wheel) this.slot = (this.slot + (wheel > 0 ? 1 : 3)) % 4;
       if (I.pressed('inspect')) this.vm.inspect();
@@ -512,10 +528,13 @@ export class Game {
     const st = curStats(w);
     const adsZoom = 1 + ((st.adsZoom || 1) - 1) * w.ads;
     const sens = 0.0022 * settings.sensitivity * (w.ads > 0.5 ? settings.adsSensitivity / Math.sqrt(adsZoom) : 1);
-    if (this.alive && this.input.locked && !this.paused) {
-      this.yaw -= lx * sens;
-      this.pitch -= ly * sens * (settings.invertY ? -1 : 1);
+    const [tx, ty] = this.input.consumeTouchLook();
+    if (this.alive && (this.input.locked || this.input.touchMode) && !this.paused) {
+      const tsens = 0.0048 * settings.touchSensitivity * this.assistSlow * (w.ads > 0.5 ? settings.adsSensitivity / Math.sqrt(adsZoom) : 1);
+      this.yaw -= lx * sens + tx * tsens;
+      this.pitch -= (ly * sens + ty * tsens) * (settings.invertY ? -1 : 1);
       this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch));
+      if (this.input.touchMode) this.aimAssist(dt, Math.hypot(tx, ty), adsZoom);
     }
     if (!this.alive && this.input.down.has('Mouse0') && this.respawnIn !== undefined) { /* server handles early respawn via FIRE */ }
 
@@ -571,9 +590,10 @@ export class Game {
     for (const [pid, p] of this.players) {
       if (pid === this.myId) continue;
       const s = this.interp(p, renderT);
-      if (!s || p.dead) { if (p.model) p.model.root.visible = false; continue; }
+      if (!s || p.dead) { p.rs = null; if (p.model) p.model.root.visible = false; continue; }
       if (!p.model) { p.model = new PlayerModel(p.info, settings.quality === 'high'); this.scene.add(p.model.root); }
       p.model.root.visible = true;
+      p.rs = s;
       p.model.setWeapon(WEAPON_IDS[s.wi] || 'vx9');
       const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw);
       if (s.wall) { const n = [[-1, 0], [0, -1], [0, 0], [0, 1], [1, 0]][s.wall - 1] || [0, 0]; s.wallLocal = n[0] * cy - n[1] * sy; }
@@ -661,13 +681,72 @@ export class Game {
       spread: spreadNow, ads: w.ads, scoped, melee: st.type === 'melee', speed: this.alive ? speed : 0,
       fps: this.fps, ping: Math.round(this.rtt * 1000), roomName: this.roomName,
     });
+    if (this.touch) this.touch.update({
+      grapple: { cd: Math.max(0, m.g.cd), max: MOVE.grappleCooldown, active: m.g.s !== 0 },
+      abilities: { ids: w.ab, cd: w.abCd, max: w.ab.map((a) => ABILITIES[a]?.cd || 1) },
+      dash: { charges: m.dashCharges }, slots: w.slots, cur: w.cur, ads: w.ads > 0.5, melee: st.type === 'melee',
+    });
     if (!this.alive && this.deathInfo) this.hud.death(true, this.deathInfo.by, this.deathInfo.weapon, this.respawnIn || 0);
     else this.hud.death(false);
-    const tab = this.input.held('scoreboard') && this.input.locked;
+    const tab = (this.input.held('scoreboard') && this.input.locked) || this.showBoard;
     this.hud.board(tab, this.board, this.myId, this.roomName);
-    this.hud.hint(!this.input.locked && !this.paused ? 'CLICK TO PLAY' : this.spawnProt && this.alive ? 'SPAWN PROTECTION — FIRE TO DROP IT' : '');
+    this.hud.hint(!this.input.locked && !this.input.touchMode && !this.paused ? 'CLICK TO PLAY' : this.spawnProt && this.alive ? 'SPAWN PROTECTION — FIRE TO DROP IT' : '');
 
     this.R.render((r) => this.vm.render(r));
+  }
+
+  /**
+   * Touch-only aim assist: slows the look speed while the crosshair is over an
+   * enemy ("friction") and gently pulls toward the nearest visible enemy while the
+   * player is actively aiming, moving or shooting ("magnetism"). Never snaps.
+   */
+  aimAssist(dt, lookMag, adsZoom) {
+    this.assistSlow = 1;
+    if (!settings.aimAssist || !this.alive) return;
+    const m = this.sim.m;
+    const eye = [m.pos[0], m.pos[1] + m.height - EYE_OFFSET, m.pos[2]];
+    const cp = Math.cos(this.pitch);
+    const fwd = [-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp];
+    const st = curStats(this.sim.w);
+    const maxDist = st.type === 'melee' ? 8 : 70;
+    let best = null, bestScore = Infinity;
+    const consider = (pos, h) => {
+      const t = [pos[0], pos[1] + (h || 1.8) * 0.68, pos[2]];
+      const d = [t[0] - eye[0], t[1] - eye[1], t[2] - eye[2]];
+      const dist = Math.hypot(...d);
+      if (dist < 0.5 || dist > maxDist) return;
+      const cos = (d[0] * fwd[0] + d[1] * fwd[1] + d[2] * fwd[2]) / dist;
+      const ang = Math.acos(Math.max(-1, Math.min(1, cos)));
+      // cone: roughly the target's body width, widened up close, tighter when zoomed
+      const cone = (Math.atan2(0.9, dist) + 0.035) / Math.sqrt(adsZoom);
+      if (ang > cone * 2.5) return;
+      if (this.world.raycast(eye[0], eye[1], eye[2], d[0] / dist, d[1] / dist, d[2] / dist, dist - 0.3)) return;
+      const score = ang / cone;
+      if (score < bestScore) { bestScore = score; best = { t, d, dist, ang, cone }; }
+    };
+    for (const [pid, p] of this.players) {
+      if (pid === this.myId || !p.rs || (p.rs.flags & F.PROT)) continue;
+      consider(p.rs.pos, p.rs.h);
+    }
+    for (const dm of this.decoyModels.values()) if (dm.root.visible && dm.s) consider(dm.s.pos, 1.8);
+    if (!best) return;
+    const strength = settings.aimAssistStrength;
+    if (best.ang < best.cone) this.assistSlow = 1 - 0.45 * strength;
+    const I = this.input;
+    const engaged = lookMag > 0.5 || I.touchHeld.has('fire') || I.touchMove.x || I.touchMove.z || this.sim.w.ads > 0.5;
+    if (!engaged) return;
+    const wantYaw = Math.atan2(-best.d[0], -best.d[2]);
+    const wantPitch = Math.atan2(best.d[1], Math.hypot(best.d[0], best.d[2]));
+    let dy = wantYaw - this.yaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    const dp = wantPitch - this.pitch;
+    const falloff = 1 - Math.min(1, best.ang / (best.cone * 2.5));
+    const rate = (0.2 + 1.0 * falloff) * strength * dt; // rad/s toward the target
+    const len = Math.hypot(dy, dp) || 1;
+    const step = Math.min(len, rate);
+    this.yaw += (dy / len) * step;
+    this.pitch += (dp / len) * step * 0.7;
   }
 
   handWorld() {

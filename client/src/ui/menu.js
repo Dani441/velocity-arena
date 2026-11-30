@@ -112,7 +112,7 @@ export class Menu {
           <button class="btn" data-ig="cosmetics">Cosmetics</button>
           <button class="btn" data-ig="settings">Settings</button>
           <button class="btn" data-act="leave">Leave match</button>
-          <div class="controls-help">${this.controlsHelp()}</div>
+          ${this.input.touchMode ? '<div class="controls-help"><div><b>Left side</b> move (push far to sprint)</div><div><b>Right side</b> drag to look</div><div><b>FIRE / HOOK</b> hold, drag to aim</div><div><b>SLIDE</b> while running; hold on a grapple to swing</div><div><b>DASH</b> in the air</div><div><b>JUMP</b> near walls to wall-jump</div></div>' : `<div class="controls-help">${this.controlsHelp()}</div>`}
         </div></div>`
       : `<div class="esc-menu"><div style="width:min(1100px,92vw);max-height:90vh;overflow:auto">
           <div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn" data-ig="pause">◂ Back</button><button class="btn primary" data-act="resume">Resume</button></div>
@@ -267,7 +267,11 @@ export class Menu {
       <div class="settings">
         <div>
           <h3>Controls</h3>
+          <div class="setting"><span>Control scheme</span><select data-sel="controls">${[['auto', 'Auto-detect'], ['desktop', 'Mouse & keyboard'], ['touch', 'Touchscreen']].map(([v, l]) => `<option value="${v}" ${s.controls === v ? 'selected' : ''}>${l}</option>`).join('')}</select><span></span></div>
           ${range('sensitivity', 'Mouse sensitivity', 0.1, 4, 0.05, (v) => (+v).toFixed(2))}
+          ${range('touchSensitivity', 'Touch look sensitivity', 0.2, 3, 0.05, (v) => (+v).toFixed(2))}
+          ${tog('aimAssist', 'Aim assist (touch only)')}
+          ${range('aimAssistStrength', 'Aim assist strength', 0.1, 1, 0.05, (v) => (+v).toFixed(2))}
           ${range('adsSensitivity', 'ADS sensitivity', 0.2, 1.5, 0.05, (v) => (+v).toFixed(2))}
           ${tog('invertY', 'Invert Y')}
           ${tog('autoSprint', 'Auto-sprint')}
@@ -368,7 +372,11 @@ export class Menu {
       saveSettings();
     });
     r.querySelectorAll('[data-tog]').forEach((b) => b.onclick = () => { settings[b.dataset.tog] = !settings[b.dataset.tog]; saveSettings(); b.classList.toggle('on'); });
-    r.querySelectorAll('[data-sel]').forEach((sel) => sel.onchange = () => { settings[sel.dataset.sel] = sel.value; saveSettings(); });
+    r.querySelectorAll('[data-sel]').forEach((sel) => sel.onchange = () => {
+      settings[sel.dataset.sel] = sel.value;
+      saveSettings();
+      if (sel.dataset.sel === 'controls') this.input.setMode(sel.value === 'touch' || (sel.value === 'auto' && this.input.touchMode));
+    });
     r.querySelectorAll('[data-bind]').forEach((b) => b.onclick = () => {
       b.classList.add('listening');
       b.textContent = 'Press a key…';
