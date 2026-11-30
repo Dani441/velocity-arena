@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { settings } from '../settings.js';
 
 export class Renderer {
@@ -17,6 +18,10 @@ export class Renderer {
     this.scene = null;
     this.camera = null;
     this.composer = null;
+    // neutral studio environment so metallic surfaces have something to reflect
+    const pmrem = new THREE.PMREMGenerator(this.r);
+    this.envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
     this.applyQuality();
     window.addEventListener('resize', () => this.resize());
   }
@@ -30,14 +35,18 @@ export class Renderer {
     this.resize();
   }
 
-  setScene(scene, camera) {
+  setScene(scene, camera, theme = {}) {
+    this.r.toneMappingExposure = theme.exposure || 1.0;
+    this.bloomStrength = theme.bloom ?? 0.5;
     this.scene = scene;
     this.camera = camera;
+    scene.environment = this.envTex;
+    scene.environmentIntensity = theme.envIntensity ?? 0.35;
     this.composer = null;
     if (this.bloom) {
       const c = new EffectComposer(this.r);
       c.addPass(new RenderPass(scene, camera));
-      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(this.canvas.clientWidth, this.canvas.clientHeight), 0.55, 0.45, 0.82);
+      this.bloomPass = new UnrealBloomPass(new THREE.Vector2(this.canvas.clientWidth, this.canvas.clientHeight), this.bloomStrength, 0.45, 0.85);
       c.addPass(this.bloomPass);
       c.addPass(new OutputPass());
       this.composer = c;

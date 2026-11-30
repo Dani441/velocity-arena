@@ -29,7 +29,7 @@ export class Backdrop {
     this.scene.fog = new THREE.Fog(map.theme.fog, map.theme.fogNear, map.theme.fogFar);
     this.scene.add(this.view.group);
   }
-  activate() { this.R.setScene(this.scene, this.camera); this.active = true; this.last = performance.now(); requestAnimationFrame((t) => this.frame(t)); }
+  activate() { this.R.setScene(this.scene, this.camera, loadMap(this.mapId).map.theme); this.active = true; this.last = performance.now(); requestAnimationFrame((t) => this.frame(t)); }
   deactivate() { this.active = false; }
   frame(now) {
     if (!this.active) return;

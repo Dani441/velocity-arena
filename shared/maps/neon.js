@@ -141,7 +141,7 @@ export default function buildNeon() {
     killY: -30,
     theme: {
       skyTop: 0x05010f, skyBottom: 0x2a0b3d, horizon: 0xff2bd6, fog: 0x140724, fogNear: 30, fogFar: 170,
-      ambient: 0x6a5a9a, ambientIntensity: 1.1, sun: 0x9fb4ff, sunIntensity: 0.6, sunDir: [-0.4, 1, 0.3],
+      ambient: 0x6a5a9a, ambientIntensity: 1.1, sun: 0x9fb4ff, sunIntensity: 0.6, sunDir: [-0.4, 1, 0.3], bloom: 0.6, envIntensity: 0.2,
       stars: true, rain: true, tiles: { concrete: 14, dark: 16 },
       mats: {
         ground: [0x2a2a36, 0.85, 0.2], concrete: [0x1c1a2c, 0.9, 0.0, 0xffffff, 0.75, 'windows'], dark: [0x141320, 0.9, 0.0, 0xffffff, 0.55, 'windows'], trim: [0x3b3555, 0.6, 0.3],

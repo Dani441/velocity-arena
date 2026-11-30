@@ -1,0 +1,47 @@
+# Fly.io configuration. Change `app` to your own unique name before the first deploy.
+# The game keeps rooms in memory and stores accounts in SQLite on a volume,
+# so it runs as ONE always-on machine (see docs/DEPLOYMENT.md for scaling).
+app = "velocity-arena"
+primary_region = "bom" # Mumbai: closest Fly region to the Gulf. Use `fly platform regions` to pick another.
+kill_signal = "SIGTERM"
+kill_timeout = "15s"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  strategy = "immediate"
+
+[env]
+  PORT = "8080"
+  DATABASE_PATH = "/data/velocity.db"
+  ROOMS = "neon:16,foundry:16,skyreach:12"
+  TRUST_PROXY = "1"
+  SERVER_NAME = "Velocity Arena"
+
+[[mounts]]
+  source = "velocity_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 400
+    hard_limit = 500
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

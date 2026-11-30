@@ -154,7 +154,7 @@ export default function buildFoundry() {
     killY: -30,
     theme: {
       skyTop: 0x1b2a4a, skyBottom: 0xff8a4c, horizon: 0xffb36b, fog: 0x6b4a46, fogNear: 40, fogFar: 190,
-      ambient: 0xb89c8a, ambientIntensity: 1.2, sun: 0xffc48a, sunIntensity: 2.2, sunDir: [0.6, 0.55, -0.4],
+      ambient: 0xb89c8a, ambientIntensity: 1.2, sun: 0xffc48a, sunIntensity: 2.2, sunDir: [0.6, 0.55, -0.4], bloom: 0.45,
       stars: false, rain: false, dust: true,
       mats: {
         ground: [0x4a4440, 0.95, 0.05], wall: [0x5a5450, 0.85, 0.1], metal: [0x6c6f75, 0.4, 0.85], grate: [0x3c4046, 0.5, 0.8],

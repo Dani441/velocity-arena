@@ -35,6 +35,7 @@ export class Game {
     this.players = new Map(); // pid -> {info, model, buf, dead}
     this.decoyModels = new Map();
     this.pending = [];
+    this.outbox = [];
     this.seq = 0;
     this.yaw = 0;
     this.pitch = 0;
@@ -74,8 +75,10 @@ export class Game {
     this.scene.add(this.worldView.group);
     this.fx = new Effects(this.scene, world);
     this.vm = new ViewModel();
+    this.vm.scene.environment = this.R.envTex;
+    this.vm.scene.environmentIntensity = 0.7;
     this.hud = new Hud(this.hudRoot);
-    this.R.setScene(this.scene, this.camera);
+    this.R.setScene(this.scene, this.camera, map.theme);
     this.R.onResize = (aspect) => this.vm.resize(aspect);
     this.R.resize();
 
@@ -190,7 +193,7 @@ export class Game {
       this.pending.push(inp);
       if (this.pending.length > 240) this.pending.shift();
     }
-    this.net.send({ t: 'i', d: [[inp.seq, inp.mx, inp.mz, Math.round(inp.yaw * 1e4) / 1e4, Math.round(inp.pitch * 1e4) / 1e4, inp.b, inp.slot, Math.round(inp.rt * 1000) / 1000]] });
+    this.outbox.push([inp.seq, inp.mx, inp.mz, Math.round(inp.yaw * 1e4) / 1e4, Math.round(inp.pitch * 1e4) / 1e4, inp.b, inp.slot, Math.round(inp.rt * 1000) / 1000]);
   }
 
   localEvents(ev, out, wasGround, fallV) {
@@ -514,6 +517,7 @@ export class Game {
     let n = 0;
     while (this.acc >= DT && n < 6) { this.tick(); this.acc -= DT; n++; }
     if (n === 6) this.acc = 0;
+    if (this.outbox.length) { this.net.send({ t: 'i', d: this.outbox }); this.outbox = []; }
     const alpha = this.acc / DT;
     if (n > 0) this.input.clearPressed();
 

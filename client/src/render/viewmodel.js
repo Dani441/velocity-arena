@@ -41,7 +41,6 @@ export class ViewModel {
     this.leftHand = mk(glove, [0.06, 0.06, 0.1], [0, 0, 0]);
     this.leftArm.add(this.leftHand);
     this.leftArm.add(mk(sleeve, [0.07, 0.075, 0.36], [-0.05, -0.14, 0.14], [0.95, -0.3, 0]));
-    this.leftArm.add(mk(this.sleeveMat, [0.074, 0.079, 0.04], [-0.02, -0.05, 0.06], [0.95, -0.3, 0]));
     const launcherMat = new THREE.MeshStandardMaterial({ color: 0x2a2d36, roughness: 0.4, metalness: 0.8 });
     this.launcher = mk(launcherMat, [0.05, 0.05, 0.12], [0, 0.045, 0.1]);
     this.leftArm.add(this.launcher);
@@ -145,7 +144,7 @@ export class ViewModel {
     this.sway.y = damp(this.sway.y, Math.max(-0.05, Math.min(0.05, c.look[1] * 0.0009)), 10, dt);
 
     // pose targets
-    const P = { x: 0.16, y: -0.17, z: -0.32, rx: 0, ry: 0, rz: 0 };
+    const P = { x: 0.19, y: -0.19, z: -0.38, rx: 0, ry: 0, rz: 0 };
     if (ud.melee) { P.x = 0.2; P.y = -0.2; P.z = -0.3; P.rx = 0.25; P.rz = -0.2; }
     if (c.sprint && !ud.melee) { P.x = 0.1; P.y = -0.22; P.rx = -0.25; P.ry = 0.65; P.rz = 0.35; }
     if (c.sliding) { P.rz += 0.35; P.y -= 0.02; }

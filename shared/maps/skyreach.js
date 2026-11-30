@@ -112,11 +112,11 @@ export default function buildSkyreach() {
     desc: 'Floating islands above a bottomless void. Grapple or fall.',
     killY: -40,
     theme: {
-      skyTop: 0x0b3d91, skyBottom: 0x9fe8ff, horizon: 0xe8fbff, fog: 0x8fd3f0, fogNear: 60, fogFar: 260,
-      ambient: 0xbfdfff, ambientIntensity: 1.4, sun: 0xffffff, sunIntensity: 2.6, sunDir: [0.3, 1, 0.5],
+      skyTop: 0x0b3d91, skyBottom: 0x9fe8ff, horizon: 0xe8fbff, fog: 0x7fc0e0, fogNear: 70, fogFar: 300,
+      ambient: 0xbfd6ff, ambientIntensity: 0.85, sun: 0xfff2dd, sunIntensity: 1.7, sunDir: [0.4, 0.8, 0.5], bloom: 0.22, exposure: 0.85,
       stars: false, clouds: true,
       mats: {
-        plate: [0xe4ecf5, 0.5, 0.3], hull: [0x5b6b82, 0.4, 0.7], panel: [0x2bd9ff, 0.2, 0.3, 0x1ab8e6, 0.9],
+        plate: [0xb9c4d3, 0.55, 0.35], hull: [0x5b6b82, 0.4, 0.7], panel: [0x2bd9ff, 0.2, 0.3, 0x1ab8e6, 0.9],
         rock: [0x6d6a7c, 0.95, 0.0], glow: [0x7ffcff, 0, 0, 0x7ffcff, 3], anchor: [0xffb84d, 0.3, 0.4, 0xff9e1a, 1.4],
         pad: [0x00ffa3, 0, 0, 0x00ffa3, 3],
       },

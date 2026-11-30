@@ -138,3 +138,54 @@ test('rocket jump: self knockback launches the shooter', () => {
   assert.ok(maxY > 2.5, `rocket jump height ${maxY.toFixed(2)}`);
   assert.ok(P.alive && P.hp < 100 && P.hp > 40, `self damage applied (hp ${P.hp})`);
 });
+
+test('hookblade: hook an enemy, get pulled in and execute them', () => {
+  const db = new Database(':memory:');
+  const acc = new Accounts(db);
+  const room = new Room({ id: 't', map: 'skyreach', maxPlayers: 8 }, acc);
+  const ga = acc.createGuest('Hooker'), gb = acc.createGuest('Victim');
+  const A = room.addPlayer(() => {}, ga.profile);
+  const B = room.addPlayer(() => {}, gb.profile);
+  A.sim = createPlayerSim([-6, 0, 15, 0], { special: 'hookblade' });
+  B.sim = createPlayerSim([-6, 0, 3, 0], {});
+  A.spawnProtT = B.spawnProtT = 0;
+  const pitch = Math.atan2(1.0 - 1.65, 12);
+  let seq = 0;
+  for (let i = 0; i < 30; i++) { A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 3, rt: room.time }); room.update(); }
+  A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: BTN.FIRE, slot: 3, rt: room.time });
+  room.update();
+  let hooked = false;
+  for (let i = 0; i < 150 && B.alive; i++) {
+    A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 3, rt: room.time });
+    room.update();
+    if (A.hook) hooked = true;
+  }
+  assert.ok(hooked, 'hook connected');
+  assert.equal(B.alive, false, 'victim executed');
+  assert.equal(ga.profile.stats.executes, 1);
+  assert.ok(ga.profile.stats.grappleKills >= 1);
+});
+
+test('hookblade counterplay: victim breaks the tether with an air dash', () => {
+  const db = new Database(':memory:');
+  const acc = new Accounts(db);
+  const room = new Room({ id: 't', map: 'skyreach', maxPlayers: 8 }, acc);
+  const A = room.addPlayer(() => {}, acc.createGuest('Hooker').profile);
+  const B = room.addPlayer(() => {}, acc.createGuest('Dodger').profile);
+  A.sim = createPlayerSim([-6, 0, 15, 0], { special: 'hookblade' });
+  B.sim = createPlayerSim([-6, 0, -1, 0], {});
+  A.spawnProtT = B.spawnProtT = 0;
+  const pitch = Math.atan2(1.0 - 1.65, 16);
+  let seq = 0, bseq = 0;
+  for (let i = 0; i < 30; i++) { A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 3, rt: room.time }); room.update(); }
+  A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: BTN.FIRE, slot: 3, rt: room.time });
+  for (let i = 0; i < 60 && !A.hook; i++) { A.queue.push({ seq: ++seq, mx: 0, mz: 0, yaw: 0, pitch, b: 0, slot: 3, rt: room.time }); room.update(); }
+  assert.ok(A.hook, 'hook connected');
+  // B jumps then dashes sideways
+  B.queue.push({ seq: ++bseq, mx: 0, mz: 0, yaw: 0, pitch: 0, b: BTN.JUMP, slot: 0, rt: room.time });
+  room.update();
+  B.queue.push({ seq: ++bseq, mx: 1, mz: 0, yaw: 0, pitch: 0, b: BTN.DASH, slot: 0, rt: room.time });
+  room.update();
+  assert.equal(A.hook, null, 'dash broke the hook');
+  assert.equal(B.alive, true);
+});
