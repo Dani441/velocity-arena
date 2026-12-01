@@ -394,3 +394,15 @@ table.lb th.num { text-align: right; }
 .touch-ui .ammo-box { top: 86px; }
 .touch-ui .ann { top: 120px; }
 .touch-ui .mini-board { display: flex; }
+
+/* menus and overlays always sit above the touch controls */
+#ui { z-index: 20; }
+#ui > * { touch-action: manipulation; }
+.esc-menu { backdrop-filter: none; background: rgba(4,3,12,0.82); }
+#app.touch-ui #ui, #app.touch-ui #ui * { touch-action: manipulation; }
+#app.touch-ui .esc-menu > div, #app.touch-ui .esc-menu > div * { touch-action: pan-y; }
+.esc-menu .btn { min-height: 46px; }
+
+.scope { background: radial-gradient(circle at center, transparent 0 38vh, rgba(0,0,0,0.96) 38.4vh); }
+.scope::before { top: 12vh; bottom: 12vh; background: rgba(0,0,0,0.7); }
+.scope::after { left: calc(50% - 38vh); right: calc(50% - 38vh); background: rgba(0,0,0,0.7); }

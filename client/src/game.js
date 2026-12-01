@@ -236,10 +236,15 @@ export class Game {
       const kick = st.recoil ? Math.min(2, st.recoil[0] * 25) : 0.5;
       this.vm.fire(kick, st.tracer || 0xffd9a0);
       if (st.recoil) {
-        const adsK = 1 - 0.45 * w.ads;
-        this.pitch = Math.min(1.5, this.pitch + st.recoil[0] * adsK * (0.85 + Math.random() * 0.3));
+        // Aim recoil climbs a little per shot and is recovered automatically once you stop firing
+        // (pulling down while spraying cancels it immediately).
+        const adsK = 1 - 0.4 * w.ads;
+        const up = st.recoil[0] * adsK * (0.9 + Math.random() * 0.2);
+        this.pitch = Math.min(1.5, this.pitch + up);
+        this.recoilDebt = (this.recoilDebt || 0) + up;
         this.yaw += (Math.random() - 0.5) * 2 * st.recoil[1] * adsK;
-        this.kick += st.recoil[0] * 1.5;
+        this.kick += st.recoil[0] * 0.8; // camera-only punch, decays on its own
+        this.lastShotT = performance.now();
       }
       const muzzle = this.muzzleWorld();
       for (const d of shot.dirs) {
@@ -308,6 +313,7 @@ export class Game {
         this.alive = true;
         this.yaw = this.sim.m.yaw;
         this.pitch = 0;
+        this.recoilDebt = 0;
         this.slot = 0;
         this.errOffset.set(0, 0, 0);
         this.prevPos = this.sim.m.pos.slice();
@@ -536,6 +542,17 @@ export class Game {
       this.pitch -= (ly * sens + ty * tsens) * (settings.invertY ? -1 : 1);
       this.pitch = Math.max(-1.55, Math.min(1.55, this.pitch));
       if (this.input.touchMode) this.aimAssist(dt, Math.hypot(tx, ty), adsZoom);
+      // recoil recovery
+      if (this.recoilDebt > 0) {
+        const pulledDown = (ly * sens + ty * 0.0048 * settings.touchSensitivity) * (settings.invertY ? -1 : 1);
+        if (pulledDown > 0) this.recoilDebt = Math.max(0, this.recoilDebt - pulledDown);
+        if (performance.now() - (this.lastShotT || 0) > 110) {
+          const r = this.recoilDebt * (1 - Math.exp(-dt * 9));
+          this.pitch -= r;
+          this.recoilDebt -= r;
+          if (this.recoilDebt < 1e-4) this.recoilDebt = 0;
+        }
+      }
     }
     if (!this.alive && this.input.down.has('Mouse0') && this.respawnIn !== undefined) { /* server handles early respawn via FIRE */ }
 
@@ -569,7 +586,7 @@ export class Game {
     const wallSide = m.wall ? (m.wallN[0] * Math.cos(this.yaw) - m.wallN[1] * Math.sin(this.yaw)) : 0;
     const targetRoll = this.alive ? (m.wall ? -wallSide * 0.14 : m.sliding ? 0.05 : 0) : 0;
     this.camRoll += (targetRoll - this.camRoll) * (1 - Math.exp(-dt * 8));
-    this.kick *= Math.exp(-dt * 12);
+    this.kick *= Math.exp(-dt * 18);
     const shake = this.fx.shake * settings.screenShake;
     const cam = this.camera;
     if (this.alive) {
@@ -649,7 +666,7 @@ export class Game {
     this.worldView.update(dt, cam.position);
 
     // ---- viewmodel
-    const scoped = !!st.scope && w.ads > 0.92 && this.alive;
+    const scoped = !!st.scope && w.ads > 0.6 && this.alive;
     this.vm.visible = this.alive && !scoped;
     this.vm.update({
       dt, speed, onGround: m.onGround, sliding: m.sliding, wall: m.wall ? wallSide : 0, vy: m.vel[1], ads: w.ads,
@@ -690,7 +707,7 @@ export class Game {
     });
     if (!this.alive && this.deathInfo) this.hud.death(true, this.deathInfo.by, this.deathInfo.weapon, this.respawnIn || 0);
     else this.hud.death(false);
-    const tab = (this.input.held('scoreboard') && this.input.locked) || this.showBoard;
+    const tab = (this.input.held('scoreboard') && (this.input.locked || this.input.touchMode)) || this.showBoard;
     this.hud.board(tab, this.board, this.myId, this.roomName);
     this.hud.hint(!this.input.locked && !this.input.touchMode && !this.paused ? 'CLICK TO PLAY' : this.spawnProt && this.alive ? 'SPAWN PROTECTION — FIRE TO DROP IT' : '');
 

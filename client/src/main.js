@@ -35,8 +35,21 @@ window.addEventListener('pointerdown', unlockAudio);
 window.addEventListener('keydown', unlockAudio);
 
 const controller = {
-  resume() { uiRoot.innerHTML = ''; if (game) { game.paused = false; input.lock(); } },
-  pause() { if (game && game.running && !game.paused) { game.paused = true; input.unlock(); menu.showInGame(controller, 'pause'); } },
+  resume() {
+    uiRoot.innerHTML = '';
+    if (!game) return;
+    game.paused = false;
+    game.setTouchMode(input.touchMode);
+    input.lock();
+  },
+  pause() {
+    if (!game || !game.running || game.paused) return;
+    game.paused = true;
+    input.unlock();
+    touch.show(false); // otherwise the invisible touch layer swallows taps on the menu
+    input.touchHeld.clear();
+    menu.showInGame(controller, 'pause');
+  },
   leave() { endGame(); },
   setLoadout(l) { if (game) game.setLoadout(l); },
   setCosmetics(c) { if (game) game.setCosmetics(c); },

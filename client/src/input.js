@@ -38,7 +38,8 @@ export class Input {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
       if (this.enabled && (e.code === 'Tab' || e.code === 'Space' || (e.ctrlKey && /Key[WSAD]/.test(e.code)) || e.code.startsWith('Arrow'))) e.preventDefault();
       if (e.repeat) return;
-      this.setMode(false, 'key');
+      // A keyboard never changes the control scheme: an iPad with a keyboard keeps
+      // touch aiming while WASD/Space/etc. work at the same time.
       keyDown(e.code, e);
     });
     window.addEventListener('keyup', (e) => this.down.delete(e.code));
@@ -56,9 +57,11 @@ export class Input {
     });
     window.addEventListener('mouseup', (e) => this.down.delete('Mouse' + e.button));
     window.addEventListener('contextmenu', (e) => { if (this.enabled) e.preventDefault(); });
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' && !fromTouch() && Math.abs(e.movementX) + Math.abs(e.movementY) > 6 && !this.enabledTouchOnly()) this.setMode(false, 'mouse');
+    });
     window.addEventListener('mousemove', (e) => {
       if (fromTouch()) return;
-      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) this.setMode(false, 'mouse');
       if (!this.locked) return;
       if (Math.abs(e.movementX) > 600 || Math.abs(e.movementY) > 600) return; // spikes some browsers produce on lock
       this.dx += e.movementX;
@@ -72,6 +75,9 @@ export class Input {
     });
     document.addEventListener('pointerlockerror', () => { this.locked = false; });
   }
+
+  /** While playing on a touch device, don't let a stray trackpad nudge hide the touch controls. */
+  enabledTouchOnly() { return this.enabled && this.touchMode && isTouchDevice(); }
 
   get canLock() { return typeof this.canvas.requestPointerLock === 'function' && !this.touchMode; }
 

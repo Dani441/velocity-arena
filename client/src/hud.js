@@ -114,7 +114,8 @@ export class Hud {
     // crosshair
     const gap = 4 + f.spread * 700;
     e.xl.style.left = `${-gap - 9}px`; e.xr.style.left = `${gap}px`; e.xt.style.top = `${-gap - 9}px`; e.xb.style.top = `${gap}px`;
-    e.xhair.style.opacity = f.scoped ? 0 : f.melee ? 0.6 : 1 - f.ads * 0.85;
+    // keep the crosshair while aiming (the gun now sits below it); the AWP uses its scope reticle
+    e.xhair.style.opacity = f.scoped ? 0 : f.melee ? 0.6 : 1 - f.ads * 0.3;
     e.scope.classList.toggle('hidden', !f.scoped);
     // speed
     e.speed.classList.toggle('hidden', !settings.speedometer);

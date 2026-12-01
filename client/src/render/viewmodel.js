@@ -154,7 +154,7 @@ export class ViewModel {
     // ads
     P.x += (-(ud.adsX || 0) - P.x) * ads;
     P.y += (ud.adsY - P.y) * ads;
-    P.z += (-0.24 - P.z) * ads;
+    P.z += (-0.3 - P.z) * ads; // held a little further out so the sights sit just under the crosshair
     P.rx *= 1 - ads; P.ry *= 1 - ads; P.rz *= 1 - ads;
     // reload
     if (c.reload >= 0) {

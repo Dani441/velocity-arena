@@ -13,15 +13,15 @@ export const WEAPONS = {
   ak47: {
     name: 'AK-47', slot: 'primary', cls: 'Assault Rifle', type: 'hitscan', fire: 'auto',
     damage: 27, head: 2.2, interval: rpm(600), mag: 30, reload: 2.4, pellets: 1,
-    spread: 0.03, adsSpread: 0.006, moveSpread: 0.03, airSpread: 0.045, bloom: 0.005, bloomMax: 0.03,
-    falloff: [30, 70, 0.75], recoil: [0.016, 0.008], adsZoom: 1.35, adsTime: 0.2, moveMul: 0.97, equip: 0.4,
+    spread: 0.012, adsSpread: 0.002, moveSpread: 0.008, airSpread: 0.016, bloom: 0.0015, bloomMax: 0.008,
+    falloff: [30, 70, 0.75], recoil: [0.0065, 0.0025], adsZoom: 1.35, adsTime: 0.2, moveMul: 0.97, equip: 0.4,
     tracer: 0xffb347,
   },
   awp: {
     name: 'AWP', slot: 'primary', cls: 'Sniper Rifle', type: 'hitscan', fire: 'semi',
     damage: 115, head: 1.5, interval: 1.45, mag: 5, reload: 3.0, pellets: 1,
-    spread: 0.09, adsSpread: 0.0, moveSpread: 0.05, airSpread: 0.12, bloom: 0, bloomMax: 0,
-    falloff: null, recoil: [0.1, 0.01], adsZoom: 4, adsTime: 0.3, moveMul: 0.85, equip: 0.6, scope: true,
+    spread: 0.035, adsSpread: 0.0, moveSpread: 0.015, airSpread: 0.04, bloom: 0, bloomMax: 0,
+    falloff: null, recoil: [0.035, 0.004], adsZoom: 4, adsTime: 0.3, moveMul: 0.85, equip: 0.6, scope: true,
     tracer: 0xff4d6d,
   },
 
@@ -29,8 +29,8 @@ export const WEAPONS = {
   deagle: {
     name: 'Desert Eagle', slot: 'secondary', cls: 'Pistol', type: 'hitscan', fire: 'semi',
     damage: 52, head: 2.0, interval: 0.35, mag: 7, reload: 2.1, pellets: 1,
-    spread: 0.02, adsSpread: 0.004, moveSpread: 0.04, airSpread: 0.05, bloom: 0.01, bloomMax: 0.03,
-    falloff: [25, 50, 0.7], recoil: [0.09, 0.02], adsZoom: 1.3, adsTime: 0.15, moveMul: 1.05, equip: 0.3,
+    spread: 0.008, adsSpread: 0.0015, moveSpread: 0.008, airSpread: 0.018, bloom: 0.003, bloomMax: 0.009,
+    falloff: [25, 50, 0.7], recoil: [0.03, 0.006], adsZoom: 1.3, adsTime: 0.15, moveMul: 1.05, equip: 0.3,
     tracer: 0xffe066,
   },
 
@@ -159,7 +159,7 @@ export function stepWeapon(w, m, inp, dt, seed, out, ev) {
   if (w.hookCd > 0) w.hookCd -= dt;
   if (w.switchT > 0) w.switchT -= dt;
   for (let i = 0; i < 2; i++) if (w.abCd[i] > 0) w.abCd[i] -= dt;
-  w.bloom = Math.max(0, w.bloom - dt * 0.08);
+  w.bloom = Math.max(0, w.bloom - dt * 0.05 - w.bloom * dt * 6);
 
   // Weapon switch
   const want = inp.slot | 0;
